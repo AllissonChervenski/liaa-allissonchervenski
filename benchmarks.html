@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Benchmarks, Gráficos & Tabelas | LIAA sEMG TinyML</title>
+  <meta name="description" content="Benchmarks completos no ESP32-S3 físico e QEMU: 14 arquiteturas, 101 sujeitos, 550 cenários de canais e quantização e relatório consolidado de latências.">
+  <link rel="stylesheet" href="css/style.css?v=20261124-1">
+  <style>
+    .site-header { position: sticky; top: 0; z-index: 1000; }
+    .nav-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.72); opacity: 0; pointer-events: none; z-index: 1100; }
+    .nav-backdrop.open { opacity: 1; pointer-events: auto; }
+    .site-nav { position: fixed; top: 0; right: 0; width: min(390px, 88vw); height: 100vh; background: #0f172a; color: #f8fafc; z-index: 1200; transform: translateX(100%); visibility: hidden; overflow-y: auto; }
+    .site-nav.open { transform: translateX(0); visibility: visible; }
+    .site-nav .nav-menu { display: flex; flex-direction: column; list-style: none; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+  <script src="js/benchmark_data.js?v=20261124-1" defer></script>
+  <script src="js/dashboard.js?v=20261124-1" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="nav-wrapper">
+        <a href="index.html" class="site-brand">LIAA • UNIPAMPA <span>| Allisson Chervenski</span></a>
+        <div class="top-nav-links" aria-label="Páginas do projeto">
+          <a href="index.html" class="top-nav-link">Início</a>
+          <a href="benchmarks.html" class="top-nav-link active">Benchmarks &amp; Tabelas</a>
+          <a href="metodologia.html" class="top-nav-link">Metodologia &amp; Validade</a>
+          <a href="evolucao.html" class="top-nav-link">Evolução &amp; Vídeos</a>
+          <a href="https://github.com/AllissonChervenski/liaa-allissonchervenski" target="_blank" rel="noopener" class="top-nav-link top-nav-ext">GitHub &#x2197;</a>
+        </div>
+        <button
+          id="navToggle"
+          class="nav-toggle"
+          type="button"
+          aria-controls="siteNav"
+          aria-expanded="false"
+          aria-label="Abrir sumário de navegação"
+        >
+          <svg class="nav-icon-bars" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+          <svg class="nav-icon-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+          <span class="nav-toggle-label">Menu</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="navBackdrop" class="nav-backdrop" aria-hidden="true"></div>
+
+  <nav id="siteNav" class="site-nav" aria-label="Navegação principal" aria-hidden="true">
+    <div class="nav-drawer-header">
+      <span class="nav-summary-title">Navegação do Projeto</span>
+      <button id="navClose" class="nav-drawer-close" type="button" aria-label="Fechar menu">&times;</button>
+    </div>
+    <ul class="nav-menu">
+      <li class="nav-group-label">Páginas</li>
+      <li><a href="index.html" class="nav-link">Início</a></li>
+      <li><a href="benchmarks.html" class="nav-link nav-link-current">Benchmarks &amp; Tabelas</a></li>
+      <li><a href="metodologia.html" class="nav-link">Metodologia &amp; Validade</a></li>
+      <li><a href="evolucao.html" class="nav-link">Evolução &amp; Vídeos</a></li>
+      <li class="nav-group-label" style="margin-top:0.75rem;">Nesta Página</li>
+      <li><a href="#benchmark-fisico" class="nav-link nav-link-sub">Comparativo Principal no ESP32-S3 Físico</a></li>
+      <li><a href="#dashboard" class="nav-link nav-link-sub">Gráficos Interativos (10 Modelos + 12 Análises)</a></li>
+      <li><a href="#tabelas-hierarquia" class="nav-link nav-link-sub">Tabelas: Modelos &gt; Canais &gt; Quantização</a></li>
+      <li><a href="#relatorio-latencias" class="nav-link nav-link-sub">Relatório Consolidado de Latências</a></li>
+      <li><a href="https://github.com/AllissonChervenski/liaa-allissonchervenski" target="_blank" rel="noopener" class="nav-link nav-link-external">GitHub do Projeto &#x2197;</a></li>
+    </ul>
+  </nav>
+
+  <section class="subpage-hero" id="topo">
+    <div class="container">
+      <nav class="breadcrumb" aria-label="Trilha de navegação">
+        <a href="index.html">&larr; Voltar à página principal</a>
+      </nav>
+      <span class="hero-tag">Dados Experimentais Completos • ESP32-S3 Físico & QEMU</span>
+      <h1 class="subpage-title">Benchmarks, Gráficos Interativos &amp; Tabelas</h1>
+      <p class="subpage-lead">Todos os gráficos interativos (com expansão em tela cheia), o comparativo físico de 100.630 inferências no ESP32-S3-WROOM-1, as 19+ tabelas hierárquicas (Modelos &gt; Canais &gt; Quantização) e o relatório consolidado de latências.</p>
+    </div>
+  </section>
+
+  <main>
+    <section id="benchmark-fisico" class="hero-benchmark-section">
+      <div class="container">
+        <div class="section-header">
+          <span class="badge badge-info" style="margin-bottom:0.45rem;">Destaque Principal • Silício Real ESP32-S3-WROOM-1</span>
+          <h2 class="section-title">1. Comparativo Principal no ESP32-S3 Físico: Micro-LDA Q7 vs. CNN-1D INT8 nos 4 Datasets</h2>
+          <p class="section-lead">
+            Amostra direta dos dois modelos base que executaram no <strong>ESP32-S3 físico real</strong> (protocolo dinâmico <code>SEW1</code> em RAM via USB-Serial/JTAG, <strong>100,00% de paridade bit-exata</strong>) com o melhor desempenho de <strong>IRC</strong> (Índice de Responsividade Computacional) e <strong>IEE</strong> (Índice de Eficiência Embarcada), apresentando apenas a configuração ótima de cada um dos 4 datasets.
+          </p>
+        </div>
+
+        <div class="hero-benchmark-panel">
+          <!-- Barra de Controles Interativos -->
+          <div class="hero-chart-toolbar">
+            <div class="toggle-group" role="group" aria-label="Métrica exibida no gráfico principal">
+              <span class="toggle-group-label">Visualizar:</span>
+              <button type="button" class="toggle-pill active" data-hero-metric="irc_iee">IRC &amp; IEE (Log)</button>
+              <button type="button" class="toggle-pill" data-hero-metric="acc_lat">Acurácia (%) &amp; Latência (ms)</button>
+              <button type="button" class="toggle-pill" data-hero-metric="energy_sram">Energia (mJ) &amp; SRAM (KB)</button>
+            </div>
+            <div class="toggle-group" role="group" aria-label="Recorte populacional">
+              <span class="toggle-group-label">Recorte:</span>
+              <button type="button" class="toggle-pill active" data-hero-scope="population">Média dos Sujeitos (N=101)</button>
+              <button type="button" class="toggle-pill" data-hero-scope="best_subject">Melhor Sujeito / Dataset</button>
+            </div>
+          </div>
+
+          <p id="heroChartCaption" class="card-text" style="margin-bottom:1rem; font-size:0.9rem;">
+            Índices IRC e IEE no ESP32-S3 físico (escala logarítmica) — Média populacional completa (N = 101 sujeitos reais).
+          </p>
+
+          <!-- Canvas do Gráfico Principal -->
+          <div class="hero-chart-container">
+            <canvas id="chartPhysicalHero"></canvas>
+          </div>
+
+          <!-- Fórmulas Oficiais de IRC e IEE -->
+          <div class="formula-banner">
+            <div class="formula-box">
+              <strong>IRC — Índice de Responsividade Computacional</strong>
+              <code class="formula-code">IRC = (Acurácia_Top1[%] &times; N_gestos) / Latência_Core1_ms</code>
+              <span style="color:var(--color-text-muted);">Mede quantos gestos acurados o ESP32-S3 decodifica por milissegundo de CPU. Quanto maior, mais imediata é a resposta da prótese.</span>
+            </div>
+            <div class="formula-box formula-iee">
+              <strong>IEE — Índice de Eficiência Embarcada</strong>
+              <code class="formula-code">IEE = (Acurácia_Top1[%] &times; N_gestos) / (Energia_mJ &times; log10(SRAM_KB))</code>
+              <span style="color:var(--color-text-muted);">Combina acurácia, repertório gestual, energia por inferência (<code>148,5 mW &times; t</code>) e ocupação de SRAM interna (limite de 512 KB).</span>
+            </div>
+          </div>
+
+          <!-- Tabela Executiva Completa (Atualizada Dinamicamente com o Recorte) -->
+          <h3 class="card-title" style="margin-top:1.75rem; margin-bottom:0.35rem;">Síntese Completa do Benchmark Físico (Todos os 4 Datasets &times; Micro-LDA Q7 e CNN-1D INT8)</h3>
+          <p class="card-text" style="margin-bottom:0.75rem; font-size:0.88rem;">
+            Todos os valores abaixo foram medidos no silício físico <strong>ESP32-S3-WROOM-1 @ 240 MHz</strong> (precisão ótima <code>int16</code>, 100% dos canais de cada dataset, split LOTO sem vazamento).
+          </p>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Dataset (Config. Ótima)</th>
+                  <th>Modelo de IA</th>
+                  <th>Acurácia Top-1</th>
+                  <th>Latência Core 1</th>
+                  <th>Recursos (ROM / SRAM)</th>
+                  <th>Energia / Inf.</th>
+                  <th>IRC Físico</th>
+                  <th>IEE Físico</th>
+                  <th>Paridade HW</th>
+                </tr>
+              </thead>
+              <tbody id="heroPhysicalTableBody">
+                <tr><td colspan="9" style="text-align:center; color:var(--color-text-muted);">Carregando medições do ESP32-S3 físico...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="dashboard" class="content-section">
+      <div class="container">
+        <div class="section-header">
+          <span class="badge badge-linear" style="margin-bottom:0.45rem;">Visualização Interativa + Metodologia Completa</span>
+          <h2 class="section-title">5. Gráficos Completos com Detalhamento Técnico Expandido</h2>
+          <p class="section-lead">
+            Todos os gráficos do projeto com <strong>clique para expandir em tela cheia</strong> e painel de <strong>detalhamento técnico expandido</strong> explicando o que foi feito, o que significa e todas as escolhas de dataset, ferramentas, abordagem e features.
+          </p>
+        </div>
+
+        <!-- Novo Gráfico: 10 Modelos no ESP32-S3 Físico por Dataset -->
+        <div class="chart-card expandable" style="margin-bottom:1.5rem; border-top:4px solid #dc2626;">
+          <div class="chart-header" style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+              <h3 class="chart-title">Todos os 10 Modelos (M01–M10) no ESP32-S3-WROOM-1 Físico Real</h3>
+              <p class="chart-desc">Acurácia Top-1 populacional (%) vs. Latência real no Core 1 (ms, escala log) nos 4 datasets (101 sujeitos, 100.630 inferências físicas, 100% paridade).</p>
+            </div>
+            <div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
+              <button type="button" class="toggle-pill" data-phys10-ds="khushaba">Khushaba (2CH)</button>
+              <button type="button" class="toggle-pill" data-phys10-ds="ozdemir">Ozdemir (4CH)</button>
+              <button type="button" class="toggle-pill" data-phys10-ds="ninapro_db3">NinaPro DB3 (12CH)</button>
+              <button type="button" class="toggle-pill active" data-phys10-ds="ninapro_db2">NinaPro DB2 (12CH)</button>
+              <span class="expand-hint">&#x2922; Expandir</span>
+            </div>
+          </div>
+          <div class="chart-container" style="height:350px;">
+            <canvas id="chartPhysical10Models"></canvas>
+          </div>
+          <details class="chart-tech-details">
+            <summary>Detalhamento técnico: protocolo físico SEW1, escolhas e significado</summary>
+            <div class="chart-tech-body">
+              <p><strong>O que foi realizado:</strong> Treinamento e quantização individual LOTO para cada um dos 101 sujeitos dos 4 datasets; upload binário dos pesos (<code>SEW1</code>, 6–90 KB) direto para a SRAM do ESP32-S3 via <code>/dev/ttyACM0</code> (921.600 bps) e inferência estratificada de 100 janelas/modelo/sujeito medindo tempo real com <code>esp_timer_get_time()</code>.</p>
+              <p><strong>O que significa:</strong> Confronta todos os 10 motores C99 (M01–M10) no mesmo chip físico. Revela que <code>M09</code> (67,66% DB2; 49,47% DB3) e <code>M07</code> (77,87% Ozdemir; 66,90% DB2) lideram acurácia, enquanto <code>M01</code> (0,18–1,05 ms) e <code>M08</code> (0,84–2,65 ms) dominam velocidade e autonomia.</p>
+              <p><strong>Ferramentas e decisões técnicas:</strong> Firmware nativo ESP-IDF v5.3.2 (FreeRTOS SMP), compilação <code>-std=c99 -O3 -Wall -Wextra -Werror</code>, protocolo binário com CRC16-CCITT e verificação bit-exata janela a janela contra o oráculo Python/C99.</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="grid-2">
+          <!-- Gráfico 1: Acurácia Top-1 -->
+          <div class="chart-card expandable">
+            <div class="chart-header" style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div>
+                <h3 class="chart-title">Acurácia Top-1 Comparativa das 14 Arquiteturas</h3>
+                <p class="chart-desc">NinaPro DB2 (S4: 50 classes, 12CH) vs. Ozdemir et al. (S1: 10 classes, 4CH).</p>
+              </div>
+              <span class="expand-hint">&#x2922; Expandir</span>
+            </div>
+            <div class="chart-container"><canvas id="chartAccuracy"></canvas></div>
+            <details class="chart-tech-details">
+              <summary>Detalhamento técnico: protocolo, dataset, features e decisões</summary>
+              <div class="chart-tech-body">
+                <p><strong>O que foi realizado:</strong> Benchmark pareado das 14 arquiteturas (M01–M14) nas repetições de teste isoladas [2, 5] (15.824 janelas NinaPro DB2 S4; 2.340 janelas Ozdemir S1).</p>
+                <p><strong>O que significa:</strong> Em 10 classes (Ozdemir), modelos leves (LDA, Cascata, Tri-Híbrido) já superam 81–82%. Em 50 classes (NinaPro), há evolução clara de 47% (M01) &rarr; 59% (M02/M09) &rarr; 62% (M12/M13) &rarr; <strong>68,59%</strong> em K=5 (M14).</p>
+                <p><strong>Decisões técnicas &amp; ferramentas:</strong> PyTorch + NumPy para treinamento e simulação C99 bit-exata; LOTO estrito (sem sobreposição de repetições); features Hudgins TD (M01–M11), sinal temporal/espectro 2D (M12–M13) e 636 features multi-domínio (M14).</p>
+              </div>
+            </details>
+          </div>
+
+          <!-- Gráfico 2: Fronteira de Pareto -->
+          <div class="chart-card expandable">
+            <div class="chart-header" style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div>
+                <h3 class="chart-title">Fronteira de Pareto: Latência vs. Acurácia (NinaPro DB2)</h3>
+                <p class="chart-desc">Latência ESP32-S3 @ 240 MHz (escala log, QEMU CCOUNT) vs. Acurácia Top-1.</p>
+              </div>
+              <span class="expand-hint">&#x2922; Expandir</span>
+            </div>
+            <div class="chart-container"><canvas id="chartPareto"></canvas></div>
+            <details class="chart-tech-details">
+              <summary>Detalhamento técnico: leitura de Pareto e medição CCOUNT</summary>
+              <div class="chart-tech-body">
+                <p><strong>O que foi realizado:</strong> Cruzamento direto entre precisão preditiva (eixo Y) e custo de CPU em milissegundos medido pelo registrador de ciclos <code>CCOUNT</code> do Xtensa LX7 no Espressif QEMU 9.2.2 (eixo X logarítmico).</p>
+                <p><strong>O que significa:</strong> Modelos no canto superior esquerdo são dominantes de Pareto: <code>M01</code> (velocidade absoluta), <code>M11</code> (58,15% em 0,097 ms via Fast Path) e <code>M14</code> (68,59% em 0,425 ms — supera M12/M13 sendo 3&times; mais rápido).</p>
+                <p><strong>Por que escolhemos esta abordagem:</strong> Avaliar acurácia isolada engana em sistemas embarcados; a fronteira de Pareto expõe soluções dominadas (ex.: M03 gasta mais tempo que M14 entregando -25 pp menos acurácia).</p>
+              </div>
+            </details>
+          </div>
+
+          <!-- Gráfico 3: Consumo Energético -->
+          <div class="chart-card expandable">
+            <div class="chart-header" style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div>
+                <h3 class="chart-title">Consumo Energético Médio por Inferência (mJ)</h3>
+                <p class="chart-desc">ESP32-S3 @ 148,5 mW (Verde &lt; 0,015 mJ | Amarelo &lt; 0,050 mJ | Vermelho &ge; 0,050 mJ).</p>
+              </div>
+              <span class="expand-hint">&#x2922; Expandir</span>
+            </div>
+            <div class="chart-container"><canvas id="chartEnergy"></canvas></div>
+            <details class="chart-tech-details">
+              <summary>Detalhamento técnico: modelo energético e impacto na bateria</summary>
+              <div class="chart-tech-body">
+                <p><strong>O que foi realizado:</strong> Conversão direta do tempo ativo de CPU em energia por inferência pela fórmula <code>E(mJ) = 148,5 mW &times; (Latência_ms / 1000)</code> usando a potência ativa documentada do ESP32-S3 a 240 MHz.</p>
+                <p><strong>O que significa:</strong> A economia obtida por poda <code>LB_Keogh</code> (M05: 0,0094 mJ vs. M03: 0,1881 mJ — corte de 95%) e roteamento <em>Fast Path</em> (M11: 0,0144 mJ vs. M02: 0,0519 mJ) traduz-se diretamente em horas extras de bateria na prótese.</p>
+                <p><strong>Decisão técnica:</strong> O código de cores em faixas (0,015 / 0,050 mJ) destaca quais arquiteturas são viáveis para operação contínua de dia inteiro com bateria LiPo compacta.</p>
+              </div>
+            </details>
+          </div>
+
+          <!-- Gráfico 4: Resiliência à Quantização -->
+          <div class="chart-card expandable">
+            <div class="chart-header" style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div>
+                <h3 class="chart-title">Resiliência à Quantização: Float32 vs. INT8 (NinaPro 12CH)</h3>
+                <p class="chart-desc">Colapso da CNN-1D sob 8 bits (9,86%) vs. estabilidade do LDA, M11 e blindagem SupCon (M13/M14).</p>
+              </div>
+              <span class="expand-hint">&#x2922; Expandir</span>
+            </div>
+            <div class="chart-container"><canvas id="chartQuant"></canvas></div>
+            <details class="chart-tech-details">
+              <summary>Detalhamento técnico: simulação de ADC 8-bit e BatchNorm Folding</summary>
+              <div class="chart-tech-body">
+                <p><strong>O que foi realizado:</strong> Simulação matemática exata de conversor ADC de 8 bits (<code>clip(round(s &middot; 127 / 5 mV), -128, 127)</code>, passo LSB = 39,37 &mu;V) comparada à referência IEEE-754 <code>float32</code> no NinaPro 12CH.</p>
+                <p><strong>O que significa:</strong> A CNN-1D clássica perde 48,7 pp sob entrada 8-bit; já o M13 (<em>SupCon</em> + <em>BatchNorm Folding</em>) perde apenas <strong>0,08 pp</strong> (59,27% &rarr; 59,19%) graças a clusters contrastivos bem separados na hiperesfera L2.</p>
+                <p><strong>Por que foi escolhido:</strong> Em telemetria BLE ou microcontroladores sem FPU, quantizar em 8 bits corta 75% dos dados; era fundamental mapear quais modelos sobrevivem e como blindá-los.</p>
+              </div>
+            </details>
+          </div>
+
+          <!-- Gráfico 5: IRC -->
+          <div class="chart-card expandable">
+            <div class="chart-header" style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div>
+                <h3 class="chart-title">Índice IRC (QEMU): Responsividade de Decodificação</h3>
+                <p class="chart-desc">IRC = (Acurácia % &times; N_gestos) / Latência (ms) [Escala Logarítmica].</p>
+              </div>
+              <span class="expand-hint">&#x2922; Expandir</span>
+            </div>
+            <div class="chart-container"><canvas id="chartIrc"></canvas></div>
+            <details class="chart-tech-details">
+              <summary>Detalhamento técnico: por que criamos o índice composto IRC</summary>
+              <div class="chart-tech-body">
+                <p><strong>O que foi realizado:</strong> Cálculo do IRC sobre os ciclos bare-metal do QEMU para todas as 14 arquiteturas em NinaPro (50 gestos) e Ozdemir (10 gestos).</p>
+                <p><strong>O que significa:</strong> Compara justamente modelos que decodificam 50 gestos contra modelos de 10 gestos ponderando pelo tempo de CPU gasto. Mostra por que M01, M08, M05 e M11 ocupam o topo em responsividade.</p>
+                <p><strong>Decisão técnica:</strong> Escala logarítmica obrigatória pois o Micro-LDA é 50&times; a 250&times; mais rápido que redes neurais 1D/2D no CCOUNT puro.</p>
+              </div>
+            </details>
+          </div>
+
+          <!-- Gráfico 6: IEE -->
+          <div class="chart-card expandable">
+            <div class="chart-header" style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div>
+                <h3 class="chart-title">Índice IEE (QEMU): Eficiência Embarcada (Bateria &amp; SRAM)</h3>
+                <p class="chart-desc">IEE = (Acurácia % &times; N_gestos) / (Energia_mJ &times; log10(SRAM_KB)) [Escala Log].</p>
+              </div>
+              <span class="expand-hint">&#x2922; Expandir</span>
+            </div>
+            <div class="chart-container"><canvas id="chartIee"></canvas></div>
+            <details class="chart-tech-details">
+              <summary>Detalhamento técnico: formulação de SRAM + energia no IEE</summary>
+              <div class="chart-tech-body">
+                <p><strong>O que foi realizado:</strong> Integração das pegadas reais de SRAM extraídas dos binários ELF (<code>xtensa-esp32s3-elf-size</code>) com o consumo energético de cada modelo.</p>
+                <p><strong>O que significa:</strong> Penaliza modelos que consomem muita arena de ativação em SRAM (como CNN-2D com 30,9 KB) e premia arquiteturas compactas (M01 sem arena extra, M14 com apenas 7,6 KB SRAM — 6&times; maior IEE que M12/M13).</p>
+                <p><strong>Decisão técnica:</strong> O fator <code>log10(SRAM_KB)</code> evita que variações triviais de poucos bytes dominem a métrica, equilibrando memória e energia no orçamento de 512 KB do ESP32-S3.</p>
+              </div>
+            </details>
+          </div>
+
+          <!-- Gráfico 7: Suavização Temporal Causal -->
+          <div class="chart-card expandable">
+            <div class="chart-header" style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div>
+                <h3 class="chart-title">Suavização Temporal Causal: Acurácia vs. Janela K</h3>
+                <p class="chart-desc">Votação majoritária e Soft Voting causal (K = 1..9, atraso 0..400 ms) sem retreino.</p>
+              </div>
+              <span class="expand-hint">&#x2922; Expandir</span>
+            </div>
+            <div class="chart-container"><canvas id="chartSmoothing"></canvas></div>
+            <details class="chart-tech-details">
+              <summary>Detalhamento técnico: causalidade estrita e trade-off clínico (K = 5)</summary>
+              <div class="chart-tech-body">
+                <p><strong>O que foi realizado:</strong> Varredura causal em buffer FIFO (<code>K &isin; {1, 3, 5, 7, 9}</code>) com reset obrigatório nas fronteiras de repetição/exercício (zero vazamento de futuro).</p>
+                <p><strong>O que significa:</strong> Como uma contração muscular dura 1–5 s e decidimos a cada 50 ms, filtrar <em>glitches</em> isolados em <code>K = 5</code> (atraso de 200 ms, dentro do limite clínico) eleva o M14 de 63,06% para <strong>68,59%</strong> (e <strong>71,06%</strong> em K=9).</p>
+                <p><strong>Custo no ESP32-S3:</strong> Apenas 5 bytes (votação majoritária) ou 200 bytes (<code>int32_t sum[50]</code> para Soft Voting) e menos de 50 ciclos de CPU (&lt; 0,2 &mu;s).</p>
+              </div>
+            </details>
+          </div>
+
+          <!-- Gráfico 8: Ganho Delta % com Suavização -->
+          <div class="chart-card expandable">
+            <div class="chart-header" style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div>
+                <h3 class="chart-title">Ganho Absoluto de Acurácia (+&Delta; pp) com Suavização</h3>
+                <p class="chart-desc">Incrementos em K = 5 (200 ms, ótimo clínico) e K = 9 (400 ms, máximo).</p>
+              </div>
+              <span class="expand-hint">&#x2922; Expandir</span>
+            </div>
+            <div class="chart-container"><canvas id="chartSmoothingDelta"></canvas></div>
+            <details class="chart-tech-details">
+              <summary>Detalhamento técnico: por que Soft Voting supera votação discreta</summary>
+              <div class="chart-tech-body">
+                <p><strong>O que foi realizado:</strong> Comparação direta do ganho líquido (<code>Acc(K) &minus; Acc(K=1)</code>) entre votação majoritária discreta (M01–M11) e acumulação inteira de logits <em>Soft Voting</em> (M12–M14).</p>
+                <p><strong>O que significa:</strong> O Soft Voting preserva a margem de confiança de cada janela antes do <code>argmax</code>, rendendo até <strong>+5,53 pp em K=5</strong> e <strong>+8,00 pp em K=9</strong> no M14 sem custo adicional de treino.</p>
+                <p><strong>Decisão técnica:</strong> Implementado em C99 com desempate por histerese motora para evitar trepidação mecânica nos servos da prótese.</p>
+              </div>
+            </details>
+          </div>
+
+          <!-- Gráfico 9: Hardware vs Emulador (Latência Log) -->
+          <div class="chart-card expandable">
+            <div class="chart-header" style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div>
+                <h3 class="chart-title">Latência: Emulador QEMU vs. Silício Físico (&mu;s)</h3>
+                <p class="chart-desc">Média e p99 em escala log: QEMU Bare-Metal vs. QEMU FreeRTOS vs. ESP32-S3 Real (Ozdemir 40 suj.).</p>
+              </div>
+              <span class="expand-hint">&#x2922; Expandir</span>
+            </div>
+            <div class="chart-container"><canvas id="chartHwLatencyLog"></canvas></div>
+            <details class="chart-tech-details">
+              <summary>Detalhamento técnico: por que validamos em QEMU e no silício real</summary>
+              <div class="chart-tech-body">
+                <p><strong>O que foi realizado:</strong> Comparação pareada de 93.600 janelas/modelo no Ozdemir 4CH entre QEMU Bare-Metal, QEMU FreeRTOS Dual-Core e ESP32-S3-WROOM-1 físico via <code>esp_timer_get_time()</code>.</p>
+                <p><strong>O que significa:</strong> O QEMU é excelente para validar paridade bit-exata e ciclos relativos, mas subestima a latência absoluta do silício real (onde entram cache misses, Flash SPI, RTOS e HAL). No chip físico, p99 (347,6 &mu;s LDA; 6.610 &mu;s CNN) é virtualmente idêntico à média — comprovando jitter mínimo.</p>
+                <p><strong>Ferramentas:</strong> <code>xtensa-esp32s3-elf-gcc 14.4.0</code>, Espressif QEMU 9.2.2 e ESP-IDF v5.3.2.</p>
+              </div>
+            </details>
+          </div>
+
+          <!-- Gráfico 10: Uso do Orçamento de Tempo Real -->
+          <div class="chart-card expandable">
+            <div class="chart-header" style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div>
+                <h3 class="chart-title">Consumo do Orçamento de Tempo Real (% de 50 ms)</h3>
+                <p class="chart-desc">Fração do stride de 50.000 &mu;s ocupada no Core 1 (limite real-time = 100%).</p>
+              </div>
+              <span class="expand-hint">&#x2922; Expandir</span>
+            </div>
+            <div class="chart-container"><canvas id="chartHwCpuBudget"></canvas></div>
+            <details class="chart-tech-details">
+              <summary>Detalhamento técnico: garantia de tempo real estrito (zero deadline misses)</summary>
+              <div class="chart-tech-body">
+                <p><strong>O que foi realizado:</strong> Cálculo da taxa de ocupação do Core 1 frente ao período de chegada de janelas (<code>50.000 &mu;s</code> = 20 Hz) em todos os ambientes, incluindo 12 canais no silício físico.</p>
+                <p><strong>O que significa:</strong> Mesmo no cenário mais pesado no chip real (CNN-1D em 12 canais, 50 classes), a IA consome apenas <strong>28,30%</strong> do orçamento (71,7% livres); no Ozdemir 4CH consome <strong>13,15%</strong> (CNN) e <strong>0,66%</strong> (Micro-LDA).</p>
+                <p><strong>Decisão técnica:</strong> Arquitetura Dual-Core SMP com fila <code>xQueueJanelaPronta</code> e buffer DMA Ping-Pong garante <strong>0 deadline misses</strong> em 187.200+ inferências.</p>
+              </div>
+            </details>
+          </div>
+
+          <!-- Gráfico 11: Estabilidade da Latência S1–S40 -->
+          <div class="chart-card expandable">
+            <div class="chart-header" style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div>
+                <h3 class="chart-title">Estabilidade da Latência por Sujeito (S1–S40) no Silício</h3>
+                <p class="chart-desc">Determinismo temporal ao longo de 40 sujeitos (2.340 janelas/sujeito) no ESP32-S3 físico vs. QEMU.</p>
+              </div>
+              <span class="expand-hint">&#x2922; Expandir</span>
+            </div>
+            <div class="chart-container"><canvas id="chartHwPopLatency"></canvas></div>
+            <details class="chart-tech-details">
+              <summary>Detalhamento técnico: prova de zero memory leak e zero fragmentação</summary>
+              <div class="chart-tech-body">
+                <p><strong>O que foi realizado:</strong> Execução contínua de 40 sujeitos seguidos (~25 minutos de estresse contínuo no ESP32-S3-WROOM-1, 187.200 inferências) monitorando latência e <code>uxTaskGetStackHighWaterMark</code>.</p>
+                <p><strong>O que significa:</strong> Linhas perfeitamente horizontais (desvio &lt; 0,5% entre S1 e S40) e margem de stack intocada (&gt; 2.272 B Core 0 / &gt; 3.300 B Core 1) provam ausência total de vazamento de memória ou degradação térmica/RTOS.</p>
+                <p><strong>Decisão técnica:</strong> Alocação 100% estática em C99 (zero <code>malloc</code>/<code>free</code> no laço crítico).</p>
+              </div>
+            </details>
+          </div>
+
+          <!-- Gráfico 12: Transferência Cross-Subject S1 em S1–S40 -->
+          <div class="chart-card expandable">
+            <div class="chart-header" style="display:flex; justify-content:space-between; align-items:flex-start;">
+              <div>
+                <h3 class="chart-title">Transferência sem Recalibração (Pesos S1 em S1–S40)</h3>
+                <p class="chart-desc">Por que pesos fixos na Flash (42,10% média) motivaram o carregamento dinâmico SEW1 (76,82% média).</p>
+              </div>
+              <span class="expand-hint">&#x2922; Expandir</span>
+            </div>
+            <div class="chart-container"><canvas id="chartHwPopAccuracy"></canvas></div>
+            <details class="chart-tech-details">
+              <summary>Detalhamento técnico: lição clínica sobre calibração por usuário</summary>
+              <div class="chart-tech-body">
+                <p><strong>O que foi realizado:</strong> Avaliação dos pesos de S1 gravados estaticamente em Flash (.rodata) sobre todos os 40 sujeitos do Ozdemir no ESP32-S3 físico (100% paridade bit-exata com Host).</p>
+                <p><strong>O que significa:</strong> Em S1 o modelo acerta 81,2%, mas em outros usuários sem recalibração cai para média de 42,10% (LDA) / 39,32% (CNN) devido a diferenças de espessura adiposa, posição dos eletrodos e morfologia muscular.</p>
+                <p><strong>Ação tomada:</strong> Esse achado motivou a criação do protocolo binário <code>SEW1</code> (carregamento de pesos personalizados em RAM em &lt; 0,2 s), elevando a média populacional física no Ozdemir para <strong>76,82% (LDA) e 77,87% (M07 Cascata)</strong>!</p>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tabelas-hierarquia" class="content-section">
+      <div class="container">
+        <div class="section-header">
+          <span class="badge badge-info" style="margin-bottom:0.45rem;">Taxonomia Estruturada em 3 Níveis • 14 Modelos &times; 550+ Cenários</span>
+          <h2 class="section-title">6. Tabelas de Benchmarks: Modelos &gt; Número de Canais &gt; Quantização</h2>
+          <p class="section-lead">
+            Explore cada uma das <strong>14 arquiteturas (Nível 1: Modelos)</strong> com os detalhes técnicos da arquitetura e a explicação causal dos seus resultados; dentro de cada modelo, abra as <strong>subsessões por Número de Canais (Nível 2)</strong> para inspecionar a <strong>subsubsessão de Quantização dos Dados (Nível 3: <code>float32</code> a <code>int8</code>)</strong>.
+          </p>
+        </div>
+
+        <!-- Barra de Navegação de Nível 1: Seleção de Modelo -->
+        <div id="hierarchyModelNav" class="hierarchy-model-nav" role="tablist" aria-label="Selecionar modelo de benchmark"></div>
+
+        <!-- Contêiner Renderizado Dinamicamente a partir de benchmark_data.js -->
+        <div id="benchmarkHierarchyRoot">
+          <p class="card-text">Carregando hierarquia de benchmarks (Modelos &gt; Canais &gt; Quantização)...</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="relatorio-latencias" class="content-section">
+      <div class="container">
+        <div class="section-header">
+          <span class="badge badge-info" style="margin-bottom:0.45rem;">Silício Real ESP32-S3 &bull; Emulador QEMU &bull; Fim-a-Fim (Vote-K)</span>
+          <h2 class="section-title">6.1 Relatório Consolidado de Latências nos Benchmarks (ESP32-S3 &amp; QEMU)</h2>
+          <p class="section-lead">
+            Síntese de todas as latências medidas no projeto &mdash; da inferência pura no <strong>ESP32-S3 físico (@ 240 MHz)</strong> e ciclos <code>CCOUNT</code> no <strong>QEMU</strong> até o atraso algorítmico completo para classificar e estabilizar um gesto em próteses mioelétricas.
+            <a href="reports/relatorio_latencias_benchmarks_esp32.md" target="_blank" rel="noopener">Abrir relatório completo em Markdown &#x2197;</a>
+          </p>
+        </div>
+
+        <div class="kpi-grid" style="margin-bottom:1.5rem;">
+          <div class="kpi-card">
+            <span class="kpi-label">Menor Latência Física (Core 1)</span>
+            <strong class="kpi-value">178,93 &mu;s</strong>
+            <span class="kpi-sub">M01 Micro-LDA Q7 &bull; Khushaba 2CH (0,18 ms)</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Maior Latência Física (Core 1)</span>
+            <strong class="kpi-value">49,96 ms</strong>
+            <span class="kpi-sub">M03 DTW O(N&sup2;) &bull; NinaPro 12CH (bem abaixo de 300 ms)</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">CNN-1D INT8 no Silício (2CH &rarr; 12CH)</span>
+            <strong class="kpi-value">5,90 &ndash; 14,15 ms</strong>
+            <span class="kpi-sub">p99: 5,93 ms (2CH) / 14,25 ms (12CH)</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Execução de Gesto (Vote-3, 4CH)</span>
+            <strong class="kpi-value">~100,3 &ndash; 106,6 ms</strong>
+            <span class="kpi-sub">+100 ms do voto + inferência (limite clínico: 200&ndash;300 ms)</span>
+          </div>
+        </div>
+
+        <article class="card" style="margin-bottom:1.5rem;">
+          <h3 class="card-title">Latência Média no ESP32-S3 Físico @ 240 MHz (10 Modelos &times; 4 Datasets, 101 Sujeitos)</h3>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Modelo</th>
+                  <th>Khushaba (2CH, 10 cls)</th>
+                  <th>Ozdemir (4CH, 10 cls)</th>
+                  <th>NinaPro DB3 (12CH, 50 cls)</th>
+                  <th>NinaPro DB2 (12CH, 50 cls)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><code>M01</code></td><td><strong>M01_micro_lda_q7</strong></td><td><strong>178,93 &mu;s</strong></td><td><strong>341,05 &mu;s</strong></td><td><strong>1.049,62 &mu;s</strong></td><td><strong>1.051,83 &mu;s</strong></td></tr>
+                <tr><td><code>M02</code></td><td><strong>M02_cnn1d_int8</strong></td><td><strong>5.901,15 &mu;s</strong></td><td><strong>7.549,96 &mu;s</strong></td><td><strong>14.133,79 &mu;s</strong></td><td><strong>14.148,59 &mu;s</strong></td></tr>
+                <tr><td><code>M03</code></td><td><strong>M03_dtw_classic_on2</strong></td><td>3.955,65 &mu;s</td><td>5.374,39 &mu;s</td><td>48.364,25 &mu;s</td><td>49.957,65 &mu;s</td></tr>
+                <tr><td><code>M04</code></td><td><strong>M04_dtw_sakoe_chiba</strong></td><td>1.322,73 &mu;s</td><td>1.812,08 &mu;s</td><td>12.684,94 &mu;s</td><td>13.071,19 &mu;s</td></tr>
+                <tr><td><code>M05</code></td><td><strong>M05_dtw_lb_keogh</strong></td><td>491,28 &mu;s</td><td>788,72 &mu;s</td><td>5.973,47 &mu;s</td><td>4.758,16 &mu;s</td></tr>
+                <tr><td><code>M06</code></td><td><strong>M06_hybrid_lda_cnn_head</strong></td><td>5.916,77 &mu;s</td><td>7.562,99 &mu;s</td><td>14.120,91 &mu;s</td><td>14.137,42 &mu;s</td></tr>
+                <tr><td><code>M07</code></td><td><strong>M07_hybrid_lda_cnn_cascade</strong></td><td>3.898,32 &mu;s</td><td>3.313,55 &mu;s</td><td>11.572,05 &mu;s</td><td>12.282,12 &mu;s</td></tr>
+                <tr><td><code>M08</code></td><td><strong>M08_hybrid_dtw_lda</strong></td><td>839,67 &mu;s</td><td>1.197,41 &mu;s</td><td>2.646,44 &mu;s</td><td>2.651,23 &mu;s</td></tr>
+                <tr><td><code>M09</code></td><td><strong>M09_hybrid_dtw_cnn</strong></td><td>6.562,05 &mu;s</td><td>8.399,12 &mu;s</td><td>15.720,46 &mu;s</td><td>15.741,49 &mu;s</td></tr>
+                <tr><td><code>M10</code></td><td><strong>M10_hybrid_dtw_lda_cnn</strong></td><td>3.505,72 &mu;s</td><td>4.750,11 &mu;s</td><td>9.785,67 &mu;s</td><td>10.516,13 &mu;s</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="card-text" style="margin-top:0.85rem;">
+            <strong>Nenhum modelo ultrapassou 300 ms (nem 200 ms)</strong> em inferência pura. No benchmark populacional de 40 sujeitos em Flash no Ozdemir (187.200 inferências), a estabilidade temporal foi virtualmente livre de jitter: <code>micro_lda_q7</code> com média de <strong>330,22 &mu;s</strong> (p99: <strong>347,55 &mu;s</strong>) e <code>cnn1d_int8</code> com média de <strong>6.575,07 &mu;s</strong> (p99: <strong>6.610,04 &mu;s</strong>).
+          </p>
+        </article>
+
+        <article class="card">
+          <h3 class="card-title">Latência para Classificar e Executar o Gesto (Pipeline + Voto Majoritário <em>K</em>)</h3>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Política de Voto (<em>K</em>)</th>
+                  <th>Atraso Algorítmico (<em>K</em>&minus;1)&times;50 ms</th>
+                  <th>Total Ozdemir 4CH (Micro-LDA)</th>
+                  <th>Total Ozdemir 4CH (CNN-1D)</th>
+                  <th>Status Frente à Barreira de 200&ndash;300 ms</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>K=1</strong> (Sem suavização)</td><td>0 ms</td><td>~0,33 ms</td><td>~6,58 ms</td><td>Instantâneo (maior risco de jitter transitório)</td></tr>
+                <tr><td><strong>K=3</strong> (Padrão Firmware)</td><td>+100 ms</td><td><strong>~100,3 ms</strong></td><td><strong>~106,6 ms</strong></td><td>Excelente para controle rápido (&lt; 200 ms)</td></tr>
+                <tr><td><strong>K=5</strong> (Produção)</td><td>+200 ms</td><td><strong>~200,3 ms</strong></td><td><strong>~207,6 ms</strong></td><td>Equilíbrio ótimo entre estabilidade e resposta</td></tr>
+                <tr><td><strong>K=7</strong></td><td>+300 ms</td><td>~300,3 ms</td><td>~307,6 ms</td><td>Atinge a barreira de 300 ms</td></tr>
+                <tr><td><strong>K=9</strong></td><td>+400 ms</td><td>~400,3 ms</td><td>~407,6 ms</td><td>Ultrapassa 300 ms (não recomendado)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="chartModal" class="chart-modal" role="dialog" aria-modal="true" aria-labelledby="modalChartTitle">
+    <div class="chart-modal-dialog">
+      <div class="chart-modal-header">
+        <div>
+          <h3 id="modalChartTitle" class="chart-modal-title">Título do Gráfico</h3>
+          <p id="modalChartDesc" class="chart-modal-desc">Descrição do gráfico</p>
+        </div>
+        <button id="closeChartModal" class="chart-modal-close" type="button" title="Fechar (Esc)">&times;</button>
+      </div>
+      <div class="chart-modal-body">
+        <canvas id="modalChartCanvas"></canvas>
+      </div>
+      <div id="modalChartTechDetails" class="modal-tech-details" style="display:none;"></div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-content">
+      <div>
+        <p><strong>LIAA — Laboratório de Inteligência Artificial Aplicada • Universidade Federal do Pampa (UNIPAMPA)</strong></p>
+        <p>Decodificação Neuromuscular sEMG &amp; TinyML no ESP32-S3 Físico • Autor: Allisson Chervenski</p>
+      </div>
+      <ul class="footer-links">
+        <li><a href="index.html">Início</a></li>
+        <li><a href="benchmarks.html">Benchmarks</a></li>
+        <li><a href="metodologia.html">Metodologia</a></li>
+        <li><a href="evolucao.html">Evolução &amp; Vídeos</a></li>
+        <li><a href="https://github.com/AllissonChervenski/liaa-allissonchervenski" target="_blank" rel="noopener">GitHub &#x2197;</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>
