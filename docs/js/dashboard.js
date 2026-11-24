@@ -62,6 +62,7 @@ function escapeHtml(str) {
 function initPhysicalHero() {
   const data = window.SEMG_BENCHMARK_DATA;
   if (!data || !data.physicalHero) return;
+  if (!document.getElementById("chartPhysicalHero") && !document.getElementById("heroPhysicalTableBody")) return;
 
   const metricBtns = document.querySelectorAll("[data-hero-metric]");
   const scopeBtns = document.querySelectorAll("[data-hero-scope]");

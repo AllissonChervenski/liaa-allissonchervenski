@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Passo a Passo, Evolução no Semestre & Vídeos | LIAA sEMG TinyML</title>
+  <meta name="description" content="Passo a passo reproduzível em 8 etapas, linha do tempo das 18 semanas, código C99 do filtro causal e vídeos completos de resumo e retrospectiva.">
+  <link rel="stylesheet" href="css/style.css?v=20261124-1">
+  <style>
+    .site-header { position: sticky; top: 0; z-index: 1000; }
+    .nav-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.72); opacity: 0; pointer-events: none; z-index: 1100; }
+    .nav-backdrop.open { opacity: 1; pointer-events: auto; }
+    .site-nav { position: fixed; top: 0; right: 0; width: min(390px, 88vw); height: 100vh; background: #0f172a; color: #f8fafc; z-index: 1200; transform: translateX(100%); visibility: hidden; overflow-y: auto; }
+    .site-nav.open { transform: translateX(0); visibility: visible; }
+    .site-nav .nav-menu { display: flex; flex-direction: column; list-style: none; }
+  </style>
+  <script src="js/dashboard.js?v=20261124-1" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="nav-wrapper">
+        <a href="index.html" class="site-brand">LIAA • UNIPAMPA <span>| Allisson Chervenski</span></a>
+        <div class="top-nav-links" aria-label="Páginas do projeto">
+          <a href="index.html" class="top-nav-link">Início</a>
+          <a href="benchmarks.html" class="top-nav-link">Benchmarks &amp; Tabelas</a>
+          <a href="metodologia.html" class="top-nav-link">Metodologia &amp; Validade</a>
+          <a href="evolucao.html" class="top-nav-link active">Evolução &amp; Vídeos</a>
+          <a href="https://github.com/AllissonChervenski/liaa-allissonchervenski" target="_blank" rel="noopener" class="top-nav-link top-nav-ext">GitHub &#x2197;</a>
+        </div>
+        <button
+          id="navToggle"
+          class="nav-toggle"
+          type="button"
+          aria-controls="siteNav"
+          aria-expanded="false"
+          aria-label="Abrir sumário de navegação"
+        >
+          <svg class="nav-icon-bars" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+          <svg class="nav-icon-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+          <span class="nav-toggle-label">Menu</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="navBackdrop" class="nav-backdrop" aria-hidden="true"></div>
+
+  <nav id="siteNav" class="site-nav" aria-label="Navegação principal" aria-hidden="true">
+    <div class="nav-drawer-header">
+      <span class="nav-summary-title">Navegação do Projeto</span>
+      <button id="navClose" class="nav-drawer-close" type="button" aria-label="Fechar menu">&times;</button>
+    </div>
+    <ul class="nav-menu">
+      <li class="nav-group-label">Páginas</li>
+      <li><a href="index.html" class="nav-link">Início</a></li>
+      <li><a href="benchmarks.html" class="nav-link">Benchmarks &amp; Tabelas</a></li>
+      <li><a href="metodologia.html" class="nav-link">Metodologia &amp; Validade</a></li>
+      <li><a href="evolucao.html" class="nav-link nav-link-current">Evolução &amp; Vídeos</a></li>
+      <li class="nav-group-label" style="margin-top:0.75rem;">Nesta Página</li>
+      <li><a href="#processo-evolucao" class="nav-link nav-link-sub">Passo a Passo (8 Etapas) &amp; Linha do Tempo</a></li>
+      <li><a href="#videos" class="nav-link nav-link-sub">Vídeos: Resumo &amp; Retrospectiva</a></li>
+      <li><a href="https://github.com/AllissonChervenski/liaa-allissonchervenski" target="_blank" rel="noopener" class="nav-link nav-link-external">GitHub do Projeto &#x2197;</a></li>
+    </ul>
+  </nav>
+
+  <section class="subpage-hero" id="topo">
+    <div class="container">
+      <nav class="breadcrumb" aria-label="Trilha de navegação">
+        <a href="index.html">&larr; Voltar à página principal</a>
+      </nav>
+      <span class="hero-tag">Metodologia Reproduzível • Cronologia do Semestre</span>
+      <h1 class="subpage-title">Passo a Passo, Evolução no Semestre &amp; Vídeos</h1>
+      <p class="subpage-lead">Como saímos do zero até 100.630 inferências bit-exatas no ESP32-S3 físico: protocolo reproduzível em 8 etapas, linha do tempo das 18 semanas, referência C99 e vídeos do projeto.</p>
+    </div>
+  </section>
+
+  <main>
+    <section id="processo-evolucao" class="content-section">
+      <div class="container">
+        <div class="section-header">
+          <span class="badge badge-success" style="margin-bottom:0.45rem;">Metodologia Reproduzível &amp; Cronologia</span>
+          <h2 class="section-title">7. Passo a Passo do Processo Realizado &amp; Evolução no Semestre</h2>
+          <p class="section-lead">
+            Como saímos do zero até 100.630 inferências bit-exatas no ESP32-S3 físico: o passo a passo técnico reproduzível e a trajetória completa do semestre sob governança SDD/TDD.
+          </p>
+        </div>
+
+        <!-- 7.1 Passo a Passo do Processo Experimental -->
+        <h3 class="subsection-heading">7.1 Passo a Passo do Processo para Chegar nos Resultados</h3>
+        <div class="process-steps">
+          <div class="process-step-card">
+            <div class="process-step-num">1</div>
+            <h4 class="process-step-title">Governança SDD &amp; Constituição</h4>
+            <p class="process-step-desc">Definição dos contratos formais em <code>specs/</code>, testes determinísticos TDD (<code>pytest</code>, <code>ruff</code>, <code>mypy</code>) e bloqueio de bibliotecas pesadas fora do host de treino.</p>
+          </div>
+          <div class="process-step-card">
+            <div class="process-step-num">2</div>
+            <h4 class="process-step-title">Ingestão Imutável &amp; Auditoria</h4>
+            <p class="process-step-desc">Leitura em memória dos 4 datasets (101 sujeitos), checksums SHA-256 e alinhamento <code>PROVE-OR-QUARANTINE</code> corrigindo 18 gravações do E3 sem truncamento cego.</p>
+          </div>
+          <div class="process-step-card">
+            <div class="process-step-num">3</div>
+            <h4 class="process-step-title">DSP Causal &amp; Janelamento</h4>
+            <p class="process-step-desc">Filtro passa-faixa Butterworth 4ª ordem (20–450 Hz) em Biquad DF2T invariante ao tamanho de chunk + buffer circular (200 ms, stride 50 ms; 100 ms / 25 ms no Khushaba).</p>
+          </div>
+          <div class="process-step-card">
+            <div class="process-step-num">4</div>
+            <h4 class="process-step-title">Splits LOTO &amp; Controles Negativos</h4>
+            <p class="process-step-desc">Particionamento estrito por repetições disjuntas (teste [2, 5]), Z-score ajustado apenas no treino, controle de rótulos embaralhados e auditoria de confounding E1–E3.</p>
+          </div>
+          <div class="process-step-card">
+            <div class="process-step-num">5</div>
+            <h4 class="process-step-title">Features, Quantização &amp; Canais</h4>
+            <p class="process-step-desc">Extração Zero-FPU de Hudgins TD (e 636-D no M14) cruzada em 550 cenários (<code>float32</code> a <code>int8</code> &times; 12 a 1 canal), provando a invariância em 16 bits e a regra FoM.</p>
+          </div>
+          <div class="process-step-card">
+            <div class="process-step-num">6</div>
+            <h4 class="process-step-title">Treino, Quantização &amp; Export C99</h4>
+            <p class="process-step-desc">Treinamento dos 14 modelos, quantização simétrica Q7/INT8/Q24 com arredondamento idêntico ao C99 e geração automática de cabeçalhos <code>.h</code> e pacotes binários <code>SEW1</code>.</p>
+          </div>
+          <div class="process-step-card">
+            <div class="process-step-num">7</div>
+            <h4 class="process-step-title">Emulação Ciclo-Exata QEMU</h4>
+            <p class="process-step-desc">Compilação <code>-std=c99 -O3 -Werror</code> e perfilamento <code>CCOUNT</code> no Espressif QEMU 9.2.2 (Bare-Metal e FreeRTOS Dual-Core), validando 100% de paridade numérica e stack.</p>
+          </div>
+          <div class="process-step-card">
+            <div class="process-step-num">8</div>
+            <h4 class="process-step-title">Validação no ESP32-S3 Físico</h4>
+            <p class="process-step-desc">Flash do firmware ESP-IDF v5.3.2 no ESP32-S3-WROOM-1, upload dinâmico <code>SEW1</code> para cada um dos 101 sujeitos, 100.630 inferências reais e consolidação de <strong>IRC</strong> e <strong>IEE</strong>.</p>
+          </div>
+        </div>
+
+        <!-- 7.2 Linha do Tempo Semestral -->
+        <h3 class="subsection-heading">7.2 Desenvolvimento do Projeto ao Longo do Semestre</h3>
+        <div class="timeline">
+          <div class="timeline-item">
+            <div class="timeline-marker"></div>
+            <div class="timeline-phase">Fase 1 • Semanas 1 a 3</div>
+            <h4 class="timeline-title">Concepção Formal, Governança SDD &amp; Arquitetura Base</h4>
+            <div class="timeline-body">
+              <p>Estruturação dos pacotes modulares (<code>semg_dsp</code>, <code>semg_dataset</code>, <code>semg_baseline</code>), constituição do projeto, tipagem estrita via <code>mypy</code>, testes determinísticos via <code>pytest</code> e portões anti-tampering.</p>
+              <div class="timeline-tags">
+                <span class="tag">SDD / SpecKit</span><span class="tag">TDD</span><span class="tag">Constituição</span><span class="tag">Python 3.10+</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-marker"></div>
+            <div class="timeline-phase">Fase 2 • Semanas 4 a 6</div>
+            <h4 class="timeline-title">DSP Causal em Streaming &amp; Ingestão Determinística</h4>
+            <div class="timeline-body">
+              <p>Implementação do <code>CausalSosFilter</code> (Biquad DF2T) com erro &lt; 3,5 &times; 10<sup>&minus;7</sup> mV frente ao SciPy e ingestão auditada do NinaPro DB2 (40 sujeitos) e Ozdemir (40 sujeitos) com motor <code>PROVE-OR-QUARANTINE</code>.</p>
+              <div class="timeline-tags">
+                <span class="tag">semg_dsp</span><span class="tag">Biquad DF2T</span><span class="tag">NinaPro DB2</span><span class="tag">Ozdemir et al.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-marker"></div>
+            <div class="timeline-phase">Fase 3 • Semanas 7 a 9</div>
+            <h4 class="timeline-title">Features Hudgins TD, Micro-LDA &amp; Auditoria Anti-Vazamento</h4>
+            <div class="timeline-body">
+              <p>Extrator TD (MAV, RMS, WL, ZC, SSC com banda morta de 10 &mu;V), calibrador Z-score estrito ao treino, Canonical LDA regularizado e validações negativas (rótulos embaralhados e confounding E1–E3).</p>
+              <div class="timeline-tags">
+                <span class="tag">Features Hudgins</span><span class="tag">Micro-LDA Q7</span><span class="tag">LOTO Splitter</span><span class="tag">361 Testes</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-marker"></div>
+            <div class="timeline-phase">Fase 4 • Semanas 10 a 12</div>
+            <h4 class="timeline-title">Estudo Populacional: Quantização de Sinais e Redução de Canais</h4>
+            <div class="timeline-body">
+              <p>Cruzamento exaustivo de 5 quantizações (<code>float32</code> a <code>int8</code>) &times; redução de 12 a 1 canal em 80 sujeitos. Prova da <strong>Lei da Invariância em 16 bits</strong> (-50% banda sem perda) e da regra espacial <strong>FoM</strong>.</p>
+              <div class="timeline-tags">
+                <span class="tag">5 Quantizações</span><span class="tag">Redução de Canais</span><span class="tag">Fronteira de Pareto</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-marker"></div>
+            <div class="timeline-phase">Fase 5 • Semanas 13 a 15</div>
+            <h4 class="timeline-title">CNN-1D INT8, DTW Assintótico, Híbridos &amp; Emulação QEMU FreeRTOS</h4>
+            <div class="timeline-body">
+              <p>Implementação em C99 puro de <code>M01–M10</code> (incluindo DTW <code>LB_Keogh</code> e Cascatas <em>Early-Exit</em>) e do Hierárquico <code>M11</code>. Validação ciclo-exata no QEMU ESP32-S3 (Bare-Metal e Dual-Core FreeRTOS) com 100% de paridade bit-exata.</p>
+              <div class="timeline-tags">
+                <span class="tag">CNN-1D INT8</span><span class="tag">DTW LB-Keogh</span><span class="tag">M11 Coarse-to-Fine</span><span class="tag">QEMU ESP32-S3</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-marker"></div>
+            <div class="timeline-phase">Fase 6 • Semanas 16 a 17</div>
+            <h4 class="timeline-title">Rompendo os 71% no NinaPro: Passos 1 a 4 (M12, M13 SupCon &amp; M14 636 Features)</h4>
+            <div class="timeline-body">
+              <p>Suavização temporal causal (<em>Soft Voting</em> K=5, 200 ms), CNN-2D circular anatômica (<code>M12</code>), aprendizado contrastivo balanceado contra o domínio de REST (<code>M13</code>, queda INT8 de 0,08 pp) e extrator multi-domínio de 636 features (<code>M14</code>) alcançando <strong>68,59% (K=5)</strong> e <strong>71,06% (K=9)</strong> no NinaPro DB2 e <strong>80,77% em S1</strong> no Ozdemir com apenas 2 eletrodos (média populacional de <strong>76,36%</strong> nos 40 sujeitos, pico de <strong>84,10%</strong> em S28).</p>
+              <div class="timeline-tags">
+                <span class="tag">Smoothing K=5</span><span class="tag">M12 Circular 2D</span><span class="tag">M13 SupCon</span><span class="tag">M14 636 Features (71,06%)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="timeline-item">
+            <div class="timeline-marker" style="background-color:#059669;"></div>
+            <div class="timeline-phase" style="color:#059669;">Fase 7 • Semana 18 (Marco Final Concluído)</div>
+            <h4 class="timeline-title">Validação Populacional Completa no ESP32-S3-WROOM-1 Físico (4 Datasets, 101 Sujeitos)</h4>
+            <div class="timeline-body">
+              <p>Expansão para os datasets <strong>Khushaba (2CH, 10 suj.)</strong> e <strong>NinaPro DB3 Amputados (12CH, 11 suj.)</strong> somados ao <strong>Ozdemir (40 suj.)</strong> e <strong>NinaPro DB2 (40 suj.)</strong>. Desenvolvimento do protocolo de carregamento dinâmico de pesos em RAM (<code>SEW1</code>) no firmware ESP-IDF v5.3.2, executando <strong>100.630 inferências físicas reais em 101 sujeitos &times; 10 modelos</strong> com <strong>100,00% de paridade bit-exata</strong>, zero falhas de deadline e consolidação definitiva de <strong>IRC</strong> e <strong>IEE</strong> no silício real.</p>
+              <div class="timeline-tags">
+                <span class="tag">ESP32-S3 Físico</span><span class="tag">101 Sujeitos</span><span class="tag">4 Datasets (incl. Amputados)</span><span class="tag">Protocolo SEW1</span><span class="tag">100% Paridade Bit-Exata</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Referência Rápida: Código C99 Causal do Core 1 (Passo 1) -->
+        <details class="card" style="margin-top:2rem;">
+          <summary style="cursor:pointer; font-weight:700; color:var(--color-text-main); font-size:1.05rem;">
+            Ver Código C99 de Referência do Filtro de Suavização Causal (Core 1 FreeRTOS — Zero Alocação Dinâmica)
+          </summary>
+          <p class="card-text" style="margin-top:0.75rem;">
+            Buffer circular estático de apenas <code>K = 5</code> bytes com desempate por histerese motora (&lt; 50 ciclos de CPU no ESP32-S3 @ 240 MHz):
+          </p>
+          <pre style="background-color:#0f172a; color:#f8fafc; padding:1.15rem; border-radius:var(--border-radius); overflow-x:auto; font-size:0.84rem; line-height:1.5;"><code>#define SMOOTHING_K 5
+
+typedef struct {
+    uint8_t buffer[SMOOTHING_K];
+    uint8_t head;
+    uint8_t count;
+    uint8_t last_output;
+} CausalMajorityFilter;
+
+uint8_t filter_step(CausalMajorityFilter *f, uint8_t raw_pred) {
+    f->buffer[f->head] = raw_pred;
+    f->head = (f->head + 1) % SMOOTHING_K;
+    if (f->count &lt; SMOOTHING_K) f->count++;
+
+    uint8_t freq[50] = {0}, max_votes = 0;
+    for (uint8_t i = 0; i &lt; f->count; i++) {
+        uint8_t c = f->buffer[i];
+        if (++freq[c] &gt; max_votes) max_votes = freq[c];
+    }
+    if (f->count &gt; 1 &amp;&amp; freq[f->last_output] == max_votes) return f->last_output;
+    for (int8_t i = f->count - 1; i &gt;= 0; i--) {
+        uint8_t idx = (f->head - 1 - i + SMOOTHING_K) % SMOOTHING_K;
+        if (freq[f->buffer[idx]] == max_votes) {
+            f->last_output = f->buffer[idx];
+            return f->last_output;
+        }
+    }
+    return (f->last_output = raw_pred);
+}</code></pre>
+        </details>
+      </div>
+    </section>
+
+    <section id="videos" class="content-section">
+      <div class="container">
+        <div class="section-header">
+          <span class="badge badge-neutral" style="margin-bottom:0.45rem;">Apresentações em Vídeo • Full HD 1080p</span>
+          <h2 class="section-title">8. Vídeos do Projeto: Resumo &amp; Retrospectiva</h2>
+          <p class="section-lead">
+            Apresentações narradas em português (1080p com legendas), oferecendo tanto uma síntese técnica rápida quanto a retrospectiva cronológica do desenvolvimento.
+          </p>
+        </div>
+
+        <div class="grid-2 video-grid">
+          <article class="card video-card">
+            <div class="video-card-header">
+              <span class="video-role-badge video-role-resumo">Resumo</span>
+              <span class="video-duration-tag">2 min 58 s &bull; Full HD</span>
+            </div>
+            <h3 class="video-card-title">Resumo Técnico do Projeto</h3>
+            <p class="video-card-desc">
+              Síntese técnica completa em ~3 minutos: desafio clínico no ESP32-S3, DSP causal Biquad DF2T, arquitetura M11 Coarse-to-Fine, Passos 1–4 e salto das 636 features (M14) até 71,06% no NinaPro.
+            </p>
+            <div class="video-player-wrap">
+              <video class="project-video" controls preload="metadata" playsinline poster="assets/videos/resumo_poster.jpg">
+                <source src="assets/videos/resumo_projeto.mp4" type="video/mp4" />
+                Seu navegador não suporta reprodução de vídeo HTML5.
+              </video>
+            </div>
+            <div class="video-card-footer">
+              <a href="assets/videos/resumo_projeto.mp4" download class="video-download-link">Baixar MP4 (Resumo) &darr;</a>
+            </div>
+          </article>
+
+          <article class="card video-card">
+            <div class="video-card-header">
+              <span class="video-role-badge video-role-retro">Retrospectiva</span>
+              <span class="video-duration-tag">2 min 01 s &bull; Full HD</span>
+            </div>
+            <h3 class="video-card-title">Retrospectiva do Semestre</h3>
+            <p class="video-card-desc">
+              Linha do tempo cronológica: governança SDD/TDD, estudo de quantização 16-bit, gargalo dos ~60%, validação QEMU/HIL, a virada dos Passos 1–4 e lições aprendidas.
+            </p>
+            <div class="video-player-wrap">
+              <video class="project-video" controls preload="metadata" playsinline poster="assets/videos/retrospectiva_poster.jpg">
+                <source src="assets/videos/retrospectiva_semestre.mp4" type="video/mp4" />
+                Seu navegador não suporta reprodução de vídeo HTML5.
+              </video>
+            </div>
+            <div class="video-card-footer">
+              <a href="assets/videos/retrospectiva_semestre.mp4" download class="video-download-link">Baixar MP4 (Retrospectiva) &darr;</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-content">
+      <div>
+        <p><strong>LIAA — Laboratório de Inteligência Artificial Aplicada • Universidade Federal do Pampa (UNIPAMPA)</strong></p>
+        <p>Decodificação Neuromuscular sEMG &amp; TinyML no ESP32-S3 Físico • Autor: Allisson Chervenski</p>
+      </div>
+      <ul class="footer-links">
+        <li><a href="index.html">Início</a></li>
+        <li><a href="benchmarks.html">Benchmarks</a></li>
+        <li><a href="metodologia.html">Metodologia</a></li>
+        <li><a href="evolucao.html">Evolução &amp; Vídeos</a></li>
+        <li><a href="https://github.com/AllissonChervenski/liaa-allissonchervenski" target="_blank" rel="noopener">GitHub &#x2197;</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>
