@@ -1,0 +1,804 @@
+{
+  "timestamp": "2026-11-19 03:29:16",
+  "target": "esp32s3-wroom",
+  "hil_port": "/dev/ttyACM0",
+  "flash_port": "/dev/ttyACM1",
+  "total_elapsed_sec": 846.65,
+  "datasets": [
+    {
+      "dataset": "ninapro_db2",
+      "title": "NinaPro DB2 (S4, 12CH, 50 Classes)",
+      "channels": 12,
+      "classes": 50,
+      "pong": {
+        "target": "esp32s3-wroom",
+        "channels": 12,
+        "classes": 50,
+        "engine": "micro_lda_q7",
+        "adc_scale": 5957636.5
+      },
+      "models": [
+        {
+          "id": "M01",
+          "model": "M01_micro_lda_q7",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 47.0,
+          "balanced_pct": 50.76,
+          "macro_f1_pct": 47.54,
+          "latency_us": {
+            "mean": 1059.13,
+            "std": 5.6,
+            "p50": 1058.79,
+            "p95": 1069.04,
+            "p99": 1075.45,
+            "max": 1085.35
+          },
+          "energy_mj": 0.15728,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3300
+          },
+          "elapsed_sec": 18.41
+        },
+        {
+          "id": "M02",
+          "model": "M02_cnn1d_int8",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 61.4,
+          "balanced_pct": 51.01,
+          "macro_f1_pct": 53.19,
+          "latency_us": {
+            "mean": 14201.21,
+            "std": 31.72,
+            "p50": 14198.37,
+            "p95": 14244.83,
+            "p99": 14254.17,
+            "max": 14557.21
+          },
+          "energy_mj": 2.10888,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3268
+          },
+          "elapsed_sec": 25.05
+        },
+        {
+          "id": "M03",
+          "model": "M03_dtw_classic_on2",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 42.2,
+          "balanced_pct": 23.63,
+          "macro_f1_pct": 23.25,
+          "latency_us": {
+            "mean": 49960.18,
+            "std": 28.11,
+            "p50": 49958.45,
+            "p95": 49967.94,
+            "p99": 49972.45,
+            "max": 50578.96
+          },
+          "energy_mj": 7.41909,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3268
+          },
+          "elapsed_sec": 47.14
+        },
+        {
+          "id": "M04",
+          "model": "M04_dtw_sakoe_chiba",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 42.2,
+          "balanced_pct": 23.63,
+          "macro_f1_pct": 23.25,
+          "latency_us": {
+            "mean": 13074.52,
+            "std": 4.95,
+            "p50": 13074.22,
+            "p95": 13083.0,
+            "p99": 13088.66,
+            "max": 13096.57
+          },
+          "energy_mj": 1.94157,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3268
+          },
+          "elapsed_sec": 24.28
+        },
+        {
+          "id": "M05",
+          "model": "M05_dtw_lb_keogh",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 42.2,
+          "balanced_pct": 23.63,
+          "macro_f1_pct": 23.25,
+          "latency_us": {
+            "mean": 5773.62,
+            "std": 511.74,
+            "p50": 5506.7,
+            "p95": 6833.35,
+            "p99": 7569.4,
+            "max": 8441.78
+          },
+          "energy_mj": 0.85738,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3268
+          },
+          "elapsed_sec": 20.81
+        },
+        {
+          "id": "M06",
+          "model": "M06_hybrid_lda_cnn_head",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 47.0,
+          "balanced_pct": 49.6,
+          "macro_f1_pct": 46.5,
+          "latency_us": {
+            "mean": 14207.9,
+            "std": 33.7,
+            "p50": 14204.94,
+            "p95": 14250.4,
+            "p99": 14256.87,
+            "max": 14641.45
+          },
+          "energy_mj": 2.10987,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3268
+          },
+          "elapsed_sec": 25.13
+        },
+        {
+          "id": "M07",
+          "model": "M07_hybrid_lda_cnn_cascade",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 61.0,
+          "balanced_pct": 52.11,
+          "macro_f1_pct": 53.7,
+          "latency_us": {
+            "mean": 11080.04,
+            "std": 5709.89,
+            "p50": 14327.73,
+            "p95": 14383.38,
+            "p99": 14393.82,
+            "max": 14526.76
+          },
+          "energy_mj": 1.64539,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3268
+          },
+          "elapsed_sec": 23.64
+        },
+        {
+          "id": "M08",
+          "model": "M08_hybrid_dtw_lda",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 49.2,
+          "balanced_pct": 46.19,
+          "macro_f1_pct": 45.16,
+          "latency_us": {
+            "mean": 2669.51,
+            "std": 8.59,
+            "p50": 2668.73,
+            "p95": 2684.58,
+            "p99": 2697.12,
+            "max": 2743.83
+          },
+          "energy_mj": 0.39642,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3268
+          },
+          "elapsed_sec": 19.01
+        },
+        {
+          "id": "M09",
+          "model": "M09_hybrid_dtw_cnn",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 61.2,
+          "balanced_pct": 51.06,
+          "macro_f1_pct": 53.96,
+          "latency_us": {
+            "mean": 15781.04,
+            "std": 30.09,
+            "p50": 15777.56,
+            "p95": 15826.88,
+            "p99": 15834.99,
+            "max": 15982.64
+          },
+          "energy_mj": 2.34348,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3268
+          },
+          "elapsed_sec": 25.72
+        },
+        {
+          "id": "M10",
+          "model": "M10_hybrid_dtw_lda_cnn",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 47.6,
+          "balanced_pct": 49.06,
+          "macro_f1_pct": 46.58,
+          "latency_us": {
+            "mean": 9227.36,
+            "std": 6934.29,
+            "p50": 15045.9,
+            "p95": 15313.84,
+            "p99": 15400.4,
+            "max": 15595.02
+          },
+          "energy_mj": 1.37026,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3268
+          },
+          "elapsed_sec": 22.52
+        }
+      ]
+    },
+    {
+      "dataset": "ninapro_db3",
+      "title": "NinaPro DB3 Amputees (S11, 12CH, 50 Classes)",
+      "channels": 12,
+      "classes": 50,
+      "pong": {
+        "target": "esp32s3-wroom",
+        "channels": 12,
+        "classes": 50,
+        "engine": "micro_lda_q7",
+        "adc_scale": 5957636.5
+      },
+      "models": [
+        {
+          "id": "M01",
+          "model": "M01_micro_lda_q7",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 32.8,
+          "balanced_pct": 44.49,
+          "macro_f1_pct": 40.78,
+          "latency_us": {
+            "mean": 1060.52,
+            "std": 5.07,
+            "p50": 1059.99,
+            "p95": 1069.62,
+            "p99": 1073.52,
+            "max": 1087.38
+          },
+          "energy_mj": 0.15749,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3300
+          },
+          "elapsed_sec": 18.33
+        },
+        {
+          "id": "M02",
+          "model": "M02_cnn1d_int8",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 60.2,
+          "balanced_pct": 40.41,
+          "macro_f1_pct": 42.72,
+          "latency_us": {
+            "mean": 14129.97,
+            "std": 63.3,
+            "p50": 14123.18,
+            "p95": 14228.51,
+            "p99": 14249.19,
+            "max": 14418.92
+          },
+          "energy_mj": 2.0983,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3268
+          },
+          "elapsed_sec": 25.15
+        },
+        {
+          "id": "M03",
+          "model": "M03_dtw_classic_on2",
+          "windows": 500,
+          "parity_matches": 499,
+          "parity_pct": 99.8,
+          "top1_pct": 35.0,
+          "balanced_pct": 23.04,
+          "macro_f1_pct": 20.63,
+          "latency_us": {
+            "mean": 49960.16,
+            "std": 28.05,
+            "p50": 49958.38,
+            "p95": 49967.55,
+            "p99": 49972.83,
+            "max": 50578.44
+          },
+          "energy_mj": 7.41908,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3268
+          },
+          "elapsed_sec": 47.05
+        },
+        {
+          "id": "M04",
+          "model": "M04_dtw_sakoe_chiba",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 35.2,
+          "balanced_pct": 23.29,
+          "macro_f1_pct": 20.81,
+          "latency_us": {
+            "mean": 13075.61,
+            "std": 4.25,
+            "p50": 13075.07,
+            "p95": 13082.92,
+            "p99": 13088.38,
+            "max": 13091.86
+          },
+          "energy_mj": 1.94173,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3268
+          },
+          "elapsed_sec": 24.39
+        },
+        {
+          "id": "M05",
+          "model": "M05_dtw_lb_keogh",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 35.2,
+          "balanced_pct": 23.29,
+          "macro_f1_pct": 20.81,
+          "latency_us": {
+            "mean": 5627.04,
+            "std": 313.69,
+            "p50": 5507.45,
+            "p95": 6199.56,
+            "p99": 6661.04,
+            "max": 7745.37
+          },
+          "energy_mj": 0.83562,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3268
+          },
+          "elapsed_sec": 20.61
+        },
+        {
+          "id": "M06",
+          "model": "M06_hybrid_lda_cnn_head",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 34.4,
+          "balanced_pct": 45.36,
+          "macro_f1_pct": 40.85,
+          "latency_us": {
+            "mean": 14137.44,
+            "std": 64.48,
+            "p50": 14130.01,
+            "p95": 14235.4,
+            "p99": 14258.88,
+            "max": 14506.26
+          },
+          "energy_mj": 2.09941,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3268
+          },
+          "elapsed_sec": 25.27
+        },
+        {
+          "id": "M07",
+          "model": "M07_hybrid_lda_cnn_cascade",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 57.2,
+          "balanced_pct": 41.63,
+          "macro_f1_pct": 43.34,
+          "latency_us": {
+            "mean": 10941.51,
+            "std": 5722.14,
+            "p50": 14235.19,
+            "p95": 14356.82,
+            "p99": 14390.36,
+            "max": 14422.7
+          },
+          "energy_mj": 1.62481,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3268
+          },
+          "elapsed_sec": 23.33
+        },
+        {
+          "id": "M08",
+          "model": "M08_hybrid_dtw_lda",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 41.2,
+          "balanced_pct": 40.39,
+          "macro_f1_pct": 37.65,
+          "latency_us": {
+            "mean": 2672.34,
+            "std": 7.8,
+            "p50": 2671.77,
+            "p95": 2683.24,
+            "p99": 2699.13,
+            "max": 2738.06
+          },
+          "energy_mj": 0.39684,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3268
+          },
+          "elapsed_sec": 18.99
+        },
+        {
+          "id": "M09",
+          "model": "M09_hybrid_dtw_cnn",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 62.2,
+          "balanced_pct": 43.42,
+          "macro_f1_pct": 45.64,
+          "latency_us": {
+            "mean": 15710.49,
+            "std": 62.27,
+            "p50": 15704.12,
+            "p95": 15809.94,
+            "p99": 15831.93,
+            "max": 15866.92
+          },
+          "energy_mj": 2.33301,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3268
+          },
+          "elapsed_sec": 25.75
+        },
+        {
+          "id": "M10",
+          "model": "M10_hybrid_dtw_lda_cnn",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 38.8,
+          "balanced_pct": 45.12,
+          "macro_f1_pct": 42.58,
+          "latency_us": {
+            "mean": 9113.71,
+            "std": 6949.98,
+            "p50": 14954.14,
+            "p95": 15356.26,
+            "p99": 15520.72,
+            "max": 15654.87
+          },
+          "energy_mj": 1.35339,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3268
+          },
+          "elapsed_sec": 22.49
+        }
+      ]
+    },
+    {
+      "dataset": "khushaba",
+      "title": "Khushaba et al. (S1, 2CH, 10 Classes)",
+      "channels": 2,
+      "classes": 10,
+      "pong": {
+        "target": "esp32s3-wroom",
+        "channels": 2,
+        "classes": 10,
+        "engine": "micro_lda_q7",
+        "adc_scale": 6553400.0
+      },
+      "models": [
+        {
+          "id": "M01",
+          "model": "M01_micro_lda_q7",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 74.4,
+          "balanced_pct": 74.4,
+          "macro_f1_pct": 73.78,
+          "latency_us": {
+            "mean": 180.65,
+            "std": 4.95,
+            "p50": 182.95,
+            "p95": 187.53,
+            "p99": 189.01,
+            "max": 224.06
+          },
+          "energy_mj": 0.02683,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3300
+          },
+          "elapsed_sec": 4.48
+        },
+        {
+          "id": "M02",
+          "model": "M02_cnn1d_int8",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 79.4,
+          "balanced_pct": 79.4,
+          "macro_f1_pct": 79.1,
+          "latency_us": {
+            "mean": 5915.67,
+            "std": 9.34,
+            "p50": 5914.08,
+            "p95": 5924.1,
+            "p99": 5934.2,
+            "max": 6061.42
+          },
+          "energy_mj": 0.87848,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3300
+          },
+          "elapsed_sec": 7.42
+        },
+        {
+          "id": "M03",
+          "model": "M03_dtw_classic_on2",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 64.4,
+          "balanced_pct": 64.4,
+          "macro_f1_pct": 63.54,
+          "latency_us": {
+            "mean": 3963.14,
+            "std": 3.91,
+            "p50": 3962.89,
+            "p95": 3965.54,
+            "p99": 3971.76,
+            "max": 4036.57
+          },
+          "energy_mj": 0.58853,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3300
+          },
+          "elapsed_sec": 6.47
+        },
+        {
+          "id": "M04",
+          "model": "M04_dtw_sakoe_chiba",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 64.2,
+          "balanced_pct": 64.2,
+          "macro_f1_pct": 63.27,
+          "latency_us": {
+            "mean": 1340.96,
+            "std": 5.95,
+            "p50": 1342.53,
+            "p95": 1350.32,
+            "p99": 1352.64,
+            "max": 1363.89
+          },
+          "energy_mj": 0.19913,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3300
+          },
+          "elapsed_sec": 5.2
+        },
+        {
+          "id": "M05",
+          "model": "M05_dtw_lb_keogh",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 64.2,
+          "balanced_pct": 64.2,
+          "macro_f1_pct": 63.27,
+          "latency_us": {
+            "mean": 499.72,
+            "std": 94.3,
+            "p50": 440.34,
+            "p95": 654.17,
+            "p99": 749.35,
+            "max": 762.5
+          },
+          "energy_mj": 0.07421,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3300
+          },
+          "elapsed_sec": 4.76
+        },
+        {
+          "id": "M06",
+          "model": "M06_hybrid_lda_cnn_head",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 80.6,
+          "balanced_pct": 80.6,
+          "macro_f1_pct": 80.12,
+          "latency_us": {
+            "mean": 5937.83,
+            "std": 7.06,
+            "p50": 5937.53,
+            "p95": 5946.27,
+            "p99": 5949.83,
+            "max": 6030.82
+          },
+          "energy_mj": 0.88177,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3300
+          },
+          "elapsed_sec": 7.47
+        },
+        {
+          "id": "M07",
+          "model": "M07_hybrid_lda_cnn_cascade",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 79.2,
+          "balanced_pct": 79.2,
+          "macro_f1_pct": 78.91,
+          "latency_us": {
+            "mean": 3821.95,
+            "std": 2775.7,
+            "p50": 5943.51,
+            "p95": 5957.12,
+            "p99": 5959.46,
+            "max": 5990.54
+          },
+          "energy_mj": 0.56756,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3300
+          },
+          "elapsed_sec": 6.38
+        },
+        {
+          "id": "M08",
+          "model": "M08_hybrid_dtw_lda",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 74.8,
+          "balanced_pct": 74.8,
+          "macro_f1_pct": 74.22,
+          "latency_us": {
+            "mean": 883.97,
+            "std": 6.58,
+            "p50": 884.47,
+            "p95": 892.38,
+            "p99": 893.38,
+            "max": 904.36
+          },
+          "energy_mj": 0.13127,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3300
+          },
+          "elapsed_sec": 4.92
+        },
+        {
+          "id": "M09",
+          "model": "M09_hybrid_dtw_cnn",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 78.8,
+          "balanced_pct": 78.8,
+          "macro_f1_pct": 78.57,
+          "latency_us": {
+            "mean": 6599.8,
+            "std": 8.6,
+            "p50": 6598.96,
+            "p95": 6612.2,
+            "p99": 6619.16,
+            "max": 6646.92
+          },
+          "energy_mj": 0.98007,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3300
+          },
+          "elapsed_sec": 7.76
+        },
+        {
+          "id": "M10",
+          "model": "M10_hybrid_dtw_lda_cnn",
+          "windows": 500,
+          "parity_matches": 500,
+          "parity_pct": 100.0,
+          "top1_pct": 80.4,
+          "balanced_pct": 80.4,
+          "macro_f1_pct": 79.88,
+          "latency_us": {
+            "mean": 3497.23,
+            "std": 3016.72,
+            "p50": 6240.31,
+            "p95": 6263.07,
+            "p99": 6361.14,
+            "max": 6368.09
+          },
+          "energy_mj": 0.51934,
+          "early_exit_pct": 0.0,
+          "stack_min_free_bytes": {
+            "core0_acq": 2272,
+            "core1_inf": 3300
+          },
+          "elapsed_sec": 6.16
+        }
+      ]
+    }
+  ]
+}

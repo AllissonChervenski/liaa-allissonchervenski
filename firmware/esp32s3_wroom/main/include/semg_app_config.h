@@ -31,7 +31,9 @@
 
 /* Dataset topology */
 #if !defined(CONFIG_SEMG_DATASET_OZDEMIR_4CH) && \
-    !defined(CONFIG_SEMG_DATASET_NINAPRO_12CH)
+    !defined(CONFIG_SEMG_DATASET_NINAPRO_12CH) && \
+    !defined(CONFIG_SEMG_DATASET_NINAPRO_DB3_12CH) && \
+    !defined(CONFIG_SEMG_DATASET_KHUSHABA_2CH)
 #define CONFIG_SEMG_DATASET_OZDEMIR_4CH 1
 #endif
 
@@ -74,8 +76,10 @@ typedef enum {
 } semg_engine_mode_t;
 
 typedef enum {
-    SEMG_DATASET_OZDEMIR_4CH  = 0,
-    SEMG_DATASET_NINAPRO_12CH = 1
+    SEMG_DATASET_OZDEMIR_4CH     = 0,
+    SEMG_DATASET_NINAPRO_12CH    = 1,
+    SEMG_DATASET_NINAPRO_DB3_12CH = 2,
+    SEMG_DATASET_KHUSHABA_2CH    = 3
 } semg_dataset_topology_t;
 
 #endif /* SEMG_APP_CONFIG_H */

@@ -25,6 +25,13 @@
 #include "freertos/queue.h"
 #include "driver/gpio.h"
 #include "esp_log.h"
+#if defined(CONFIG_SEMG_ACQ_MODE_ADC_DMA) && defined(CONFIG_SEMG_DATASET_KHUSHABA_2CH)
+#include "nvs_flash.h"
+#include "esp_event.h"
+#include "esp_netif.h"
+#include "esp_wifi.h"
+#include "esp_now.h"
+#endif
 
 #include "semg_pipeline.h"
 #include "cnn1d_inference.h"
@@ -32,6 +39,15 @@
 #include "micro_lda_weights.h"
 #include "dtw_hybrid_engine.h"
 #include "dtw_hybrid_weights.h"
+#ifdef CONFIG_SEMG_DATASET_NINAPRO_DB3_12CH
+#include "ninapro_db3_weights.h"
+#endif
+#ifdef CONFIG_SEMG_DATASET_KHUSHABA_2CH
+#include "khushaba_weights.h"
+#ifdef CONFIG_SEMG_ACQ_MODE_ADC_DMA
+#include "live_2ch_weights.h"
+#endif
+#endif
 
 static const char *TAG = "semg_rtos";
 
@@ -74,6 +90,9 @@ static int32_t g_core1_dtw_dists[DTW_MAX_CLASSES];
 
 /* DSP & Classifier state */
 static causal_sos_filter_t         g_sos_filter;
+#if defined(CONFIG_SEMG_ACQ_MODE_ADC_DMA) && defined(CONFIG_SEMG_DATASET_KHUSHABA_2CH)
+static causal_sos_filter_t         g_notch_filter;
+#endif
 static stateful_window_buffer_t    g_win_buf;
 static td_feature_extractor_t      g_td_cfg;
 static micro_lda_model_t           g_lda_model;
@@ -108,31 +127,131 @@ static uint32_t          g_num_channels  = 4U;
 static uint32_t          g_num_classes   = 10U;
 static float             g_adc_scale     = OZDEMIR_LDA_ADC_SCALE;
 
-/* 3-window temporal majority voting ring */
-static int32_t  g_majority_ring[3] = {-1, -1, -1};
+/* 5-window (200 ms) temporal majority voting ring */
+static int32_t  g_majority_ring[5] = {-1, -1, -1, -1, -1};
 static uint32_t g_majority_pos = 0U;
+
+#if defined(CONFIG_SEMG_ACQ_MODE_ADC_DMA) && defined(CONFIG_SEMG_DATASET_KHUSHABA_2CH)
+typedef struct __attribute__((packed)) {
+    uint8_t  gesture;
+    uint32_t seq;
+} semg_espnow_pkt_t;
+
+static const uint8_t s_prosthesis_mac[6] = {0x18, 0x8b, 0x0e, 0x94, 0x13, 0xd0};
+static const uint8_t s_broadcast_mac[6]  = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
+static uint32_t s_espnow_seq = 0U;
+static uint8_t  s_espnow_ready = 0U;
+
+static void espnow_tx_init(void) {
+    esp_err_t ret = nvs_flash_init();
+    if (ret == ESP_ERR_NVS_NO_FREE_PAGES || ret == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        ESP_ERROR_CHECK(nvs_flash_erase());
+        ret = nvs_flash_init();
+    }
+    ESP_ERROR_CHECK(ret);
+
+    ESP_ERROR_CHECK(esp_netif_init());
+    ESP_ERROR_CHECK(esp_event_loop_create_default());
+
+    wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
+    cfg.static_rx_buf_num = 4;
+    cfg.dynamic_rx_buf_num = 8;
+    cfg.dynamic_tx_buf_num = 8;
+    cfg.rx_ba_win = 4;
+    ESP_ERROR_CHECK(esp_wifi_init(&cfg));
+    ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
+    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
+    ESP_ERROR_CHECK(esp_wifi_start());
+    ESP_ERROR_CHECK(esp_wifi_set_channel(1, WIFI_SECOND_CHAN_NONE));
+
+    ESP_ERROR_CHECK(esp_now_init());
+
+    esp_now_peer_info_t peer = {0};
+    peer.channel = 1;
+    peer.encrypt = false;
+    memcpy(peer.peer_addr, s_prosthesis_mac, 6);
+    ESP_ERROR_CHECK(esp_now_add_peer(&peer));
+
+    memcpy(peer.peer_addr, s_broadcast_mac, 6);
+    ESP_ERROR_CHECK(esp_now_add_peer(&peer));
+
+    s_espnow_ready = 1U;
+    ESP_LOGI(TAG, "ESP-NOW TX pronto (Canal 1 -> 18:8b:0e:94:13:d0)");
+}
+
+static void espnow_send_gesture(int32_t gesture) {
+    if (!s_espnow_ready || gesture < 0 || gesture > 255) {
+        return;
+    }
+    semg_espnow_pkt_t pkt;
+    pkt.gesture = (uint8_t)gesture;
+    pkt.seq = ++s_espnow_seq;
+    (void)esp_now_send(s_prosthesis_mac, (const uint8_t *)&pkt, sizeof(pkt));
+}
+#endif
 
 /* FreeRTOS handles */
 static QueueHandle_t xQueueJanelaPronta = NULL;
 static TaskHandle_t  xTaskCore0Handle   = NULL;
 static TaskHandle_t  xTaskCore1Handle   = NULL;
 
-static int32_t apply_majority_vote_3(int32_t current_pred) {
-    g_majority_ring[g_majority_pos % 3U] = current_pred;
+/* Dynamic RAM Weight Arena for zero-reflash multi-subject HIL benchmarking */
+#include "esp_attr.h"
+
+static float   g_dyn_in_mean[MAX_CHANNELS];
+static float   g_dyn_in_inv_std[MAX_CHANNELS];
+static int8_t  g_dyn_conv1_weights[16 * MAX_CHANNELS * 7];
+static int32_t g_dyn_conv1_bias[16];
+static int8_t  g_dyn_conv2_weights[24 * 16 * 5];
+static int32_t g_dyn_conv2_bias[24];
+static int8_t  g_dyn_fc_weights[MAX_CLASSES * 24];
+static int32_t g_dyn_fc_bias[MAX_CLASSES];
+static float   g_dyn_aux_mean[MAX_FEATURES];
+static float   g_dyn_aux_inv_std[MAX_FEATURES];
+static int8_t  g_dyn_aux_fc_weights[MAX_CLASSES * MAX_FEATURES];
+static cnn1d_model_config_t g_dyn_cnn_cfg;
+
+static float   g_dyn_dtw_env_mean[MAX_CHANNELS];
+static float   g_dyn_dtw_env_inv_std[MAX_CHANNELS];
+EXT_RAM_BSS_ATTR static int8_t  g_dyn_dtw_templates_q[MAX_CLASSES * DTW_ENV_LEN * MAX_CHANNELS];
+EXT_RAM_BSS_ATTR static int8_t  g_dyn_dtw_env_upper[MAX_CLASSES * DTW_ENV_LEN * MAX_CHANNELS];
+EXT_RAM_BSS_ATTR static int8_t  g_dyn_dtw_env_lower[MAX_CLASSES * DTW_ENV_LEN * MAX_CHANNELS];
+static dtw_model_config_t g_dyn_dtw_cfg;
+
+static int32_t g_dyn_hyb1_classes[MAX_CLASSES];
+static float   g_dyn_hyb1_mean[MAX_HYBRID_FEATURES];
+static float   g_dyn_hyb1_inv_scale[MAX_HYBRID_FEATURES];
+static uint8_t g_dyn_hyb1_zero_mask[MAX_HYBRID_FEATURES];
+static int8_t  g_dyn_hyb1_coef_q7[MAX_CLASSES * MAX_HYBRID_FEATURES];
+static float   g_dyn_hyb1_w_scale[MAX_CLASSES];
+static float   g_dyn_hyb1_intercept[MAX_CLASSES];
+static hybrid_lda_head_t g_dyn_hyb1_head;
+
+static hybrid_fusion_config_t g_dyn_fusion_cfg;
+static uint32_t g_dyn_fusion_raw[6];
+
+static int32_t apply_majority_vote_5(int32_t current_pred) {
+    g_majority_ring[g_majority_pos % 5U] = current_pred;
     g_majority_pos++;
-    if (g_majority_pos < 3U) {
+    if (g_majority_pos < 5U) {
         return current_pred;
     }
-    int32_t a = g_majority_ring[0];
-    int32_t b = g_majority_ring[1];
-    int32_t c = g_majority_ring[2];
-    if (a == b || a == c) {
-        return a;
+    int32_t best_val = current_pred;
+    int best_count = 0;
+    for (int i = 0; i < 5; i++) {
+        int32_t cand = g_majority_ring[i];
+        int count = 0;
+        for (int j = 0; j < 5; j++) {
+            if (g_majority_ring[j] == cand) {
+                count++;
+            }
+        }
+        if (count > best_count || (count == best_count && cand == current_pred)) {
+            best_count = count;
+            best_val = cand;
+        }
     }
-    if (b == c) {
-        return b;
-    }
-    return current_pred;
+    return best_val;
 }
 
 static inline int16_t clamp_int16(int32_t v) {
@@ -193,6 +312,9 @@ static void vTaskAquisicaoCore0(void *pvParameters) {
         if (g_bypass_filter) {
             memcpy(g_core0_out_chunk_fp32, g_core0_in_chunk_fp32, total_elems * sizeof(float));
         } else {
+#if defined(CONFIG_SEMG_ACQ_MODE_ADC_DMA) && defined(CONFIG_SEMG_DATASET_KHUSHABA_2CH)
+            sos_filter_process_chunk(&g_notch_filter, g_core0_in_chunk_fp32, g_core0_in_chunk_fp32, (int)n_samples);
+#endif
             sos_filter_process_chunk(&g_sos_filter, g_core0_in_chunk_fp32, g_core0_out_chunk_fp32, (int)n_samples);
         }
 
@@ -383,8 +505,19 @@ static void vTaskInferenciaCore1(void *pvParameters) {
             }
         }
 
-        int32_t vote3_pred = apply_majority_vote_3(raw_pred);
-        update_status_led(vote3_pred);
+        int32_t vote5_pred = apply_majority_vote_5(raw_pred);
+        update_status_led(vote5_pred);
+#if defined(CONFIG_SEMG_ACQ_MODE_ADC_DMA) && defined(CONFIG_SEMG_DATASET_KHUSHABA_2CH)
+        {
+            static int32_t  s_last_tx_pred = -1;
+            static uint32_t s_tx_keepalive = 0U;
+            s_tx_keepalive++;
+            if (vote5_pred != s_last_tx_pred || (s_tx_keepalive % 10U) == 0U) {
+                espnow_send_gesture(vote5_pred);
+                s_last_tx_pred = vote5_pred;
+            }
+        }
+#endif
 
         uint32_t c_end = read_ccount();
         uint32_t core1_cycles = c_end - c_start;
@@ -401,17 +534,19 @@ static void vTaskInferenciaCore1(void *pvParameters) {
             sizeof(tx_line),
             "SEMG_DECISION: {\"win\":%lu,\"engine\":\"%s\",\"raw_pred\":%ld,\"vote3_pred\":%ld,"
             "\"early_exit\":%u,\"cycles_c0\":%lu,\"cycles_c1\":%lu,\"clf_cycles\":%lu,"
-            "\"us_c1\":%.2f,\"us_clf\":%.2f,\"stack_c0_free\":%lu,\"stack_c1_free\":%lu}",
+            "\"us_c1\":%.2f,\"us_clf\":%.2f,\"mav0\":%.1f,\"mav1\":%.1f,\"stack_c0_free\":%lu,\"stack_c1_free\":%lu}",
             (unsigned long)desc.window_index,
             semg_rtos_engine_name(active_mode),
             (long)raw_pred,
-            (long)vote3_pred,
+            (long)vote5_pred,
             (unsigned)early_exit,
             (unsigned long)desc.core0_cycles,
             (unsigned long)core1_cycles,
             (unsigned long)clf_cycles,
             (double)core1_us,
             (double)clf_us,
+            (double)td_features[0],
+            (double)td_features[1],
             (unsigned long)stack_c0,
             (unsigned long)stack_c1
         );
@@ -465,6 +600,168 @@ int semg_rtos_submit_block(const int16_t *samples, uint32_t num_samples, uint32_
     taskEXIT_CRITICAL(&g_dma_spinlock);
 
     xSemaphoreGive(g_dma_ctrl.xBufferReadySem);
+    return 0;
+}
+
+int semg_rtos_submit_window_bytes(const uint8_t *raw_bytes, uint32_t num_samples, uint32_t num_channels) {
+    if (raw_bytes == NULL || num_samples != WINDOW_LEN || num_channels != g_num_channels) {
+        return -1;
+    }
+    uint32_t w_idx = g_window_seq++;
+    uint32_t slot = w_idx & 1U;
+    uint32_t win_elems = (uint32_t)WINDOW_LEN * num_channels;
+    const float inv_scale = g_td_cfg.inv_scale;
+
+    memcpy(g_slot_win_q16[slot], raw_bytes, win_elems * sizeof(int16_t));
+    for (uint32_t k = 0; k < win_elems; k++) {
+        g_slot_win_fp32[slot][k] = (float)g_slot_win_q16[slot][k] * inv_scale;
+    }
+
+    window_descriptor_t desc = {
+        .window_index = w_idx,
+        .core0_cycles = 0U,
+        .win_fp32_ptr = g_slot_win_fp32[slot],
+        .win_q16_ptr  = g_slot_win_q16[slot]
+    };
+    if (xQueueSend(xQueueJanelaPronta, &desc, pdMS_TO_TICKS(100)) != pdTRUE) {
+        return -2;
+    }
+    return 0;
+}
+
+int semg_rtos_load_weight_section(uint8_t section_id, uint32_t offset, const uint8_t *data, uint32_t len) {
+    uint8_t *dst = NULL;
+    size_t cap = 0U;
+    switch (section_id) {
+        case 0:  dst = (uint8_t *)g_td_cfg.epsilon;          cap = sizeof(g_td_cfg.epsilon); break;
+        case 1:  dst = (uint8_t *)g_td_cfg.epsilon_int;      cap = sizeof(g_td_cfg.epsilon_int); break;
+        case 2:  dst = (uint8_t *)g_lda_model.classes;       cap = sizeof(g_lda_model.classes); break;
+        case 3:  dst = (uint8_t *)g_lda_model.mean;          cap = sizeof(g_lda_model.mean); break;
+        case 4:  dst = (uint8_t *)g_lda_model.inv_scale;     cap = sizeof(g_lda_model.inv_scale); break;
+        case 5:  dst = (uint8_t *)g_lda_model.zero_var_mask; cap = sizeof(g_lda_model.zero_var_mask); break;
+        case 6:  dst = (uint8_t *)g_lda_model.coef_q7;       cap = sizeof(g_lda_model.coef_q7); break;
+        case 7:  dst = (uint8_t *)g_lda_model.weight_scale;  cap = sizeof(g_lda_model.weight_scale); break;
+        case 8:  dst = (uint8_t *)g_lda_model.intercept;     cap = sizeof(g_lda_model.intercept); break;
+        case 9:  dst = (uint8_t *)g_dyn_in_mean;             cap = sizeof(g_dyn_in_mean); break;
+        case 10: dst = (uint8_t *)g_dyn_in_inv_std;          cap = sizeof(g_dyn_in_inv_std); break;
+        case 11: dst = (uint8_t *)g_dyn_conv1_weights;       cap = sizeof(g_dyn_conv1_weights); break;
+        case 12: dst = (uint8_t *)g_dyn_conv1_bias;          cap = sizeof(g_dyn_conv1_bias); break;
+        case 13: dst = (uint8_t *)g_dyn_conv2_weights;       cap = sizeof(g_dyn_conv2_weights); break;
+        case 14: dst = (uint8_t *)g_dyn_conv2_bias;          cap = sizeof(g_dyn_conv2_bias); break;
+        case 15: dst = (uint8_t *)g_dyn_fc_weights;          cap = sizeof(g_dyn_fc_weights); break;
+        case 16: dst = (uint8_t *)g_dyn_fc_bias;             cap = sizeof(g_dyn_fc_bias); break;
+        case 17: dst = (uint8_t *)g_dyn_aux_mean;            cap = sizeof(g_dyn_aux_mean); break;
+        case 18: dst = (uint8_t *)g_dyn_aux_inv_std;         cap = sizeof(g_dyn_aux_inv_std); break;
+        case 19: dst = (uint8_t *)g_dyn_aux_fc_weights;      cap = sizeof(g_dyn_aux_fc_weights); break;
+        case 20: dst = (uint8_t *)g_dyn_dtw_env_mean;        cap = sizeof(g_dyn_dtw_env_mean); break;
+        case 21: dst = (uint8_t *)g_dyn_dtw_env_inv_std;     cap = sizeof(g_dyn_dtw_env_inv_std); break;
+        case 22: dst = (uint8_t *)g_dyn_dtw_templates_q;     cap = sizeof(g_dyn_dtw_templates_q); break;
+        case 23: dst = (uint8_t *)g_dyn_dtw_env_upper;       cap = sizeof(g_dyn_dtw_env_upper); break;
+        case 24: dst = (uint8_t *)g_dyn_dtw_env_lower;       cap = sizeof(g_dyn_dtw_env_lower); break;
+        case 25: dst = (uint8_t *)g_dyn_hyb1_classes;        cap = sizeof(g_dyn_hyb1_classes); break;
+        case 26: dst = (uint8_t *)g_dyn_hyb1_mean;           cap = sizeof(g_dyn_hyb1_mean); break;
+        case 27: dst = (uint8_t *)g_dyn_hyb1_inv_scale;      cap = sizeof(g_dyn_hyb1_inv_scale); break;
+        case 28: dst = (uint8_t *)g_dyn_hyb1_zero_mask;      cap = sizeof(g_dyn_hyb1_zero_mask); break;
+        case 29: dst = (uint8_t *)g_dyn_hyb1_coef_q7;        cap = sizeof(g_dyn_hyb1_coef_q7); break;
+        case 30: dst = (uint8_t *)g_dyn_hyb1_w_scale;        cap = sizeof(g_dyn_hyb1_w_scale); break;
+        case 31: dst = (uint8_t *)g_dyn_hyb1_intercept;      cap = sizeof(g_dyn_hyb1_intercept); break;
+        case 32: dst = (uint8_t *)g_dyn_fusion_raw;          cap = sizeof(g_dyn_fusion_raw); break;
+        default: return -1;
+    }
+    if (data == NULL || offset > cap || len > cap - offset) {
+        return -2;
+    }
+    memcpy(dst + offset, data, len);
+    return 0;
+}
+
+int semg_rtos_apply_weights(uint32_t n_ch, uint32_t n_cls, float adc_scale, const float *scalars_8) {
+    if (n_ch == 0U || n_ch > MAX_CHANNELS || n_cls == 0U || n_cls > MAX_CLASSES || adc_scale <= 0.0f || scalars_8 == NULL) {
+        return -1;
+    }
+    uint32_t n_feat = 5U * n_ch;
+    uint32_t n_hyb  = DTW_GAP_DIM + n_feat;
+
+    g_lda_model.num_channels = (int)n_ch;
+    g_lda_model.num_features = (int)n_feat;
+    g_lda_model.num_classes  = (int)n_cls;
+    g_td_cfg.num_channels    = (int)n_ch;
+    g_td_cfg.inv_scale       = 1.0f / adc_scale;
+
+    memset(&g_dyn_cnn_cfg, 0, sizeof(g_dyn_cnn_cfg));
+    g_dyn_cnn_cfg.in_channels      = (int)n_ch;
+    g_dyn_cnn_cfg.num_classes      = (int)n_cls;
+    g_dyn_cnn_cfg.in_mean          = g_dyn_in_mean;
+    g_dyn_cnn_cfg.in_inv_std       = g_dyn_in_inv_std;
+    g_dyn_cnn_cfg.in_quant_scale   = scalars_8[0];
+    g_dyn_cnn_cfg.conv1_weights    = g_dyn_conv1_weights;
+    g_dyn_cnn_cfg.conv1_bias       = g_dyn_conv1_bias;
+    g_dyn_cnn_cfg.conv1_eff_scale  = scalars_8[1];
+    g_dyn_cnn_cfg.conv2_weights    = g_dyn_conv2_weights;
+    g_dyn_cnn_cfg.conv2_bias       = g_dyn_conv2_bias;
+    g_dyn_cnn_cfg.conv2_eff_scale  = scalars_8[2];
+    g_dyn_cnn_cfg.fc_weights       = g_dyn_fc_weights;
+    g_dyn_cnn_cfg.fc_bias          = g_dyn_fc_bias;
+    g_dyn_cnn_cfg.fc_eff_scale     = scalars_8[3];
+    g_dyn_cnn_cfg.num_aux_features = (int)n_feat;
+    g_dyn_cnn_cfg.aux_mean         = g_dyn_aux_mean;
+    g_dyn_cnn_cfg.aux_inv_std      = g_dyn_aux_inv_std;
+    g_dyn_cnn_cfg.aux_quant_scale  = scalars_8[4];
+    g_dyn_cnn_cfg.aux_fc_weights   = g_dyn_aux_fc_weights;
+    g_dyn_cnn_cfg.aux_fc_eff_scale = scalars_8[5];
+
+    memset(&g_dyn_dtw_cfg, 0, sizeof(g_dyn_dtw_cfg));
+    g_dyn_dtw_cfg.num_channels    = (int)n_ch;
+    g_dyn_dtw_cfg.num_classes     = (int)n_cls;
+    g_dyn_dtw_cfg.env_len         = DTW_ENV_LEN;
+    g_dyn_dtw_cfg.band_w          = DTW_SAKOE_W;
+    g_dyn_dtw_cfg.env_mean        = g_dyn_dtw_env_mean;
+    g_dyn_dtw_cfg.env_inv_std     = g_dyn_dtw_env_inv_std;
+    g_dyn_dtw_cfg.env_quant_scale = scalars_8[6];
+    g_dyn_dtw_cfg.templates_q     = g_dyn_dtw_templates_q;
+    g_dyn_dtw_cfg.env_upper       = g_dyn_dtw_env_upper;
+    g_dyn_dtw_cfg.env_lower       = g_dyn_dtw_env_lower;
+
+    memset(&g_dyn_hyb1_head, 0, sizeof(g_dyn_hyb1_head));
+    g_dyn_hyb1_head.num_channels  = (int)n_ch;
+    g_dyn_hyb1_head.num_features  = (int)n_hyb;
+    g_dyn_hyb1_head.num_classes   = (int)n_cls;
+    g_dyn_hyb1_head.classes       = g_dyn_hyb1_classes;
+    g_dyn_hyb1_head.mean          = g_dyn_hyb1_mean;
+    g_dyn_hyb1_head.inv_scale     = g_dyn_hyb1_inv_scale;
+    g_dyn_hyb1_head.zero_var_mask = g_dyn_hyb1_zero_mask;
+    g_dyn_hyb1_head.coef_q7       = g_dyn_hyb1_coef_q7;
+    g_dyn_hyb1_head.weight_scale  = g_dyn_hyb1_w_scale;
+    g_dyn_hyb1_head.intercept     = g_dyn_hyb1_intercept;
+
+    memset(&g_dyn_fusion_cfg, 0, sizeof(g_dyn_fusion_cfg));
+    memcpy(&g_dyn_fusion_cfg.cascade_margin_threshold, &g_dyn_fusion_raw[0], 4U);
+    g_dyn_fusion_cfg.cascade_use_cnn1d_tier2 = (uint8_t)(g_dyn_fusion_raw[1] ? 1U : 0U);
+    memcpy(&g_dyn_fusion_cfg.gamma_dtw_lda,            &g_dyn_fusion_raw[2], 4U);
+    memcpy(&g_dyn_fusion_cfg.gamma_dtw_cnn,            &g_dyn_fusion_raw[3], 4U);
+    memcpy(&g_dyn_fusion_cfg.tri_margin_threshold,     &g_dyn_fusion_raw[4], 4U);
+    memcpy(&g_dyn_fusion_cfg.gamma_tri_hybrid,         &g_dyn_fusion_raw[5], 4U);
+
+    taskENTER_CRITICAL(&g_dma_spinlock);
+    g_cnn_cfg      = &g_dyn_cnn_cfg;
+    g_dtw_cfg      = &g_dyn_dtw_cfg;
+    g_hyb1_head    = &g_dyn_hyb1_head;
+    g_fusion_cfg   = &g_dyn_fusion_cfg;
+    g_num_channels = n_ch;
+    g_num_classes  = n_cls;
+    g_adc_scale    = adc_scale;
+    sos_filter_init(&g_sos_filter, MAX_SOS_SECTIONS, (int)n_ch, g_semg_sos_20_450hz);
+    window_buffer_init(&g_win_buf, WINDOW_LEN, STRIDE_LEN, (int)n_ch);
+    g_window_seq = 0U;
+    g_majority_ring[0] = -1;
+    g_majority_ring[1] = -1;
+    g_majority_ring[2] = -1;
+    g_majority_pos = 0U;
+    taskEXIT_CRITICAL(&g_dma_spinlock);
+
+    if (xQueueJanelaPronta != NULL) {
+        xQueueReset(xQueueJanelaPronta);
+    }
     return 0;
 }
 
@@ -549,6 +846,35 @@ void semg_rtos_app_init(void) {
     g_num_channels = NINAPRO_LDA_NUM_CHANNELS;
     g_num_classes  = NINAPRO_LDA_NUM_CLASSES;
     g_adc_scale    = NINAPRO_LDA_ADC_SCALE;
+#elif defined(CONFIG_SEMG_DATASET_NINAPRO_DB3_12CH)
+    semg_load_db3_micro_lda(&g_lda_model, &g_td_cfg);
+    g_cnn_cfg    = &g_cnn1d_db3_config;
+    g_dtw_cfg    = &g_dtw_db3_config;
+    g_hyb1_head  = &g_hyb1_db3_head;
+    g_fusion_cfg = &g_fusion_db3_config;
+    g_num_channels = DB3_LDA_NUM_CHANNELS;
+    g_num_classes  = DB3_LDA_NUM_CLASSES;
+    g_adc_scale    = DB3_LDA_ADC_SCALE;
+#elif defined(CONFIG_SEMG_DATASET_KHUSHABA_2CH)
+#ifdef CONFIG_SEMG_ACQ_MODE_ADC_DMA
+    semg_load_live_2ch_micro_lda(&g_lda_model, &g_td_cfg);
+    g_cnn_cfg    = &g_cnn1d_khushaba_config;
+    g_dtw_cfg    = &g_dtw_khushaba_config;
+    g_hyb1_head  = &g_hyb1_khushaba_head;
+    g_fusion_cfg = &g_fusion_khushaba_config;
+    g_num_channels = LIVE_2CH_NUM_CHANNELS;
+    g_num_classes  = LIVE_2CH_NUM_CLASSES;
+    g_adc_scale    = LIVE_2CH_ADC_SCALE;
+#else
+    semg_load_khushaba_micro_lda(&g_lda_model, &g_td_cfg);
+    g_cnn_cfg    = &g_cnn1d_khushaba_config;
+    g_dtw_cfg    = &g_dtw_khushaba_config;
+    g_hyb1_head  = &g_hyb1_khushaba_head;
+    g_fusion_cfg = &g_fusion_khushaba_config;
+    g_num_channels = KHUSHABA_LDA_NUM_CHANNELS;
+    g_num_classes  = KHUSHABA_LDA_NUM_CLASSES;
+    g_adc_scale    = KHUSHABA_LDA_ADC_SCALE;
+#endif
 #else
     semg_load_ozdemir_micro_lda(&g_lda_model, &g_td_cfg);
     g_cnn_cfg    = &g_cnn1d_ozdemir_config;
@@ -561,6 +887,9 @@ void semg_rtos_app_init(void) {
 #endif
 
     sos_filter_init(&g_sos_filter, MAX_SOS_SECTIONS, (int)g_num_channels, g_semg_sos_20_450hz);
+#if defined(CONFIG_SEMG_ACQ_MODE_ADC_DMA) && defined(CONFIG_SEMG_DATASET_KHUSHABA_2CH)
+    sos_filter_init(&g_notch_filter, LIVE_2CH_NOTCH_SECTIONS, (int)g_num_channels, &g_live_notch_60hz_sos[0][0]);
+#endif
     window_buffer_init(&g_win_buf, WINDOW_LEN, STRIDE_LEN, (int)g_num_channels);
 
 #ifdef CONFIG_SEMG_MODEL_CNN1D_INT8
@@ -584,6 +913,10 @@ void semg_rtos_app_init(void) {
 
     xQueueJanelaPronta = xQueueCreate(8, sizeof(window_descriptor_t));
     configASSERT(xQueueJanelaPronta != NULL);
+
+#if defined(CONFIG_SEMG_ACQ_MODE_ADC_DMA) && defined(CONFIG_SEMG_DATASET_KHUSHABA_2CH)
+    espnow_tx_init();
+#endif
 
     xTaskCreatePinnedToCore(
         vTaskAquisicaoCore0,

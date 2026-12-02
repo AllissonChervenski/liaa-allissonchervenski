@@ -1,0 +1,43 @@
+{
+  "subject_id": "S9",
+  "exercise": "Multi-Exercise",
+  "models": {
+    "LDA (Ledoit-Wolf)": {
+      "model_name": "LDA (Ledoit-Wolf)",
+      "accuracy": 0.6100303183425972,
+      "balanced_accuracy": 0.4022587003188213,
+      "macro_f1": 0.431711087126451,
+      "train_time_sec": 0.19997568800317822,
+      "inference_latency_ms": 0.0007467425463648154,
+      "n_train_samples": 33024,
+      "n_test_samples": 15832,
+      "n_classes": 50
+    },
+    "Ridge Classifier": {
+      "model_name": "Ridge Classifier",
+      "accuracy": 0.5778802425467408,
+      "balanced_accuracy": 0.31093152597266754,
+      "macro_f1": 0.3469676292300318,
+      "train_time_sec": 0.08977365600003395,
+      "inference_latency_ms": 0.0013630056844588273,
+      "n_train_samples": 33024,
+      "n_test_samples": 15832,
+      "n_classes": 50
+    },
+    "Random Forest": {
+      "model_name": "Random Forest",
+      "accuracy": 0.6912582112177867,
+      "balanced_accuracy": 0.5387274227731886,
+      "macro_f1": 0.5699143096792982,
+      "train_time_sec": 11.906182334998448,
+      "inference_latency_ms": 0.012788936078977768,
+      "n_train_samples": 33024,
+      "n_test_samples": 15832,
+      "n_classes": 50
+    }
+  },
+  "n_classes": 50,
+  "n_train_windows": 33024,
+  "n_test_windows": 15832,
+  "elapsed_sec": 32.418017049996706
+}

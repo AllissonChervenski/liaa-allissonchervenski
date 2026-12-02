@@ -12,6 +12,10 @@ idf_component_register(
         driver
         esp_timer
         freertos
+        esp_wifi
+        esp_netif
+        nvs_flash
+        esp_event
 )
 
 target_compile_options(${COMPONENT_LIB} PRIVATE -O3 -Wall -Wextra -Werror)

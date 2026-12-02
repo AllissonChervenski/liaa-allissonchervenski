@@ -37,6 +37,8 @@
   #endif
 #elif defined(CONFIG_SEMG_ACQ_MODE_ADC_DMA)
   #include "esp_adc/adc_continuous.h"
+  #include "esp_adc/adc_oneshot.h"
+  #include "esp_timer.h"
   #include "soc/soc_caps.h"
 #endif
 
@@ -209,6 +211,79 @@ static void handle_hil_frame(const semg_hil_frame_t *frame) {
             break;
         }
 
+        case SEMG_HIL_CMD_LOAD_CHUNK: {
+            if (frame->payload_len < 5U) {
+                semg_hal_tx_line("SEMG_ERR: {\"reason\":\"chunk_too_short\"}");
+                break;
+            }
+            uint8_t section_id = frame->payload[0];
+            uint32_t offset = (uint32_t)frame->payload[1]
+                            | ((uint32_t)frame->payload[2] << 8)
+                            | ((uint32_t)frame->payload[3] << 16)
+                            | ((uint32_t)frame->payload[4] << 24);
+            uint32_t data_len = (uint32_t)frame->payload_len - 5U;
+            if (semg_rtos_load_weight_section(section_id, offset, &frame->payload[5], data_len) != 0) {
+                semg_hal_tx_line("SEMG_ERR: {\"reason\":\"chunk_oob\"}");
+            } else {
+                snprintf(reply, sizeof(reply), "SEMG_ACK: {\"cmd\":\"load_chunk\",\"sec\":%u,\"len\":%lu}", (unsigned)section_id, (unsigned long)data_len);
+                semg_hal_tx_line(reply);
+            }
+            break;
+        }
+
+        case SEMG_HIL_CMD_APPLY_WEIGHTS: {
+            if (frame->payload_len != 44U) {
+                semg_hal_tx_line("SEMG_ERR: {\"reason\":\"apply_bad_len\"}");
+                break;
+            }
+            uint32_t n_ch = 0U, n_cls = 0U;
+            float adc_scale = 0.0f;
+            float scalars[8] = {0};
+            memcpy(&n_ch, &frame->payload[0], 4U);
+            memcpy(&n_cls, &frame->payload[4], 4U);
+            memcpy(&adc_scale, &frame->payload[8], 4U);
+            memcpy(scalars, &frame->payload[12], 32U);
+            if (semg_rtos_apply_weights(n_ch, n_cls, adc_scale, scalars) != 0) {
+                semg_hal_tx_line("SEMG_ERR: {\"reason\":\"apply_failed\"}");
+            } else {
+                snprintf(
+                    reply,
+                    sizeof(reply),
+                    "SEMG_ACK: {\"cmd\":\"apply_weights\",\"channels\":%lu,\"classes\":%lu}",
+                    (unsigned long)semg_rtos_get_num_channels(),
+                    (unsigned long)semg_rtos_get_num_classes()
+                );
+                semg_hal_tx_line(reply);
+            }
+            break;
+        }
+
+        case SEMG_HIL_CMD_PUSH_WINDOW: {
+            if (frame->payload_len < 4U) {
+                semg_hal_tx_line("SEMG_ERR: {\"reason\":\"win_too_short\"}");
+                break;
+            }
+            uint16_t n_samp = (uint16_t)frame->payload[0] | ((uint16_t)frame->payload[1] << 8);
+            uint16_t n_ch   = (uint16_t)frame->payload[2] | ((uint16_t)frame->payload[3] << 8);
+            uint32_t expected_bytes = 4U + (uint32_t)n_samp * (uint32_t)n_ch * sizeof(int16_t);
+            if (n_samp != WINDOW_LEN || n_ch != semg_rtos_get_num_channels() || frame->payload_len != expected_bytes) {
+                snprintf(
+                    reply,
+                    sizeof(reply),
+                    "SEMG_ERR: {\"reason\":\"bad_win_shape\",\"n_samp\":%u,\"n_ch\":%u,\"len\":%u}",
+                    (unsigned)n_samp,
+                    (unsigned)n_ch,
+                    (unsigned)frame->payload_len
+                );
+                semg_hal_tx_line(reply);
+                break;
+            }
+            if (semg_rtos_submit_window_bytes(&frame->payload[4], n_samp, n_ch) != 0) {
+                semg_hal_tx_line("SEMG_ERR: {\"reason\":\"submit_win_failed\"}");
+            }
+            break;
+        }
+
         default:
             snprintf(reply, sizeof(reply), "SEMG_ERR: {\"reason\":\"unknown_cmd\",\"cmd\":%u}", (unsigned)frame->cmd);
             semg_hal_tx_line(reply);
@@ -247,20 +322,113 @@ static void vTaskHilSerialRx(void *pvParameters) {
 
 #elif defined(CONFIG_SEMG_ACQ_MODE_ADC_DMA)
 
-static adc_continuous_handle_t g_adc_handle = NULL;
 static uint32_t g_adc_num_channels = 4U;
 static float    g_adc_scale_factor = 1.0f;
 
+#if defined(CONFIG_SEMG_DATASET_KHUSHABA_2CH)
+static adc_oneshot_unit_handle_t g_adc2_oneshot = NULL;
+static SemaphoreHandle_t g_adc2_tick_sem = NULL;
+
+static void adc2_timer_cb(void *arg) {
+    (void)arg;
+    if (g_adc2_tick_sem != NULL) {
+        xSemaphoreGive(g_adc2_tick_sem);
+    }
+}
+
+static void vTaskAdc2OneshotReader(void *pvParameters) {
+    (void)pvParameters;
+    const uint32_t C = 2U;
+    const float mv_per_lsb = (float)CONFIG_SEMG_ADC_VREF_MV / 2048.0f;
+    static int16_t block_buf[SEMG_DMA_BLOCK_SAMPLES * 2U];
+    static int16_t raw_centered_buf[SEMG_DMA_BLOCK_SAMPLES * 2U];
+    static char hex_line[20 + SEMG_DMA_BLOCK_SAMPLES * 2U * 4];
+    static const char HEX_DIGITS[] = "0123456789ABCDEF";
+    uint32_t sample_idx = 0U;
+
+    while (xSemaphoreTake(g_adc2_tick_sem, portMAX_DELAY) == pdTRUE) {
+        int raw0 = 2048;
+        int raw1 = 2048;
+        (void)adc_oneshot_read(g_adc2_oneshot, ADC_CHANNEL_2, &raw0); /* GPIO3 */
+        (void)adc_oneshot_read(g_adc2_oneshot, ADC_CHANNEL_7, &raw1); /* GPIO8 */
+
+        int raw_vals[2] = { raw0, raw1 };
+        for (uint32_t c = 0U; c < C; c++) {
+            int32_t rc = (int32_t)raw_vals[c] - 2048;
+            float mv = (float)rc * mv_per_lsb;
+            int32_t q = (int32_t)lrintf(mv * g_adc_scale_factor);
+            if (q > 32767) q = 32767;
+            if (q < -32768) q = -32768;
+            block_buf[sample_idx * C + c] = (int16_t)q;
+            raw_centered_buf[sample_idx * C + c] = (int16_t)rc;
+        }
+        sample_idx++;
+        if (sample_idx >= SEMG_DMA_BLOCK_SAMPLES) {
+            int pos = snprintf(hex_line, sizeof(hex_line), "SEMG_ADC_BLK:");
+            uint32_t total_vals = SEMG_DMA_BLOCK_SAMPLES * C;
+            for (uint32_t k = 0U; k < total_vals && pos + 5 < (int)sizeof(hex_line); k++) {
+                uint16_t u = (uint16_t)raw_centered_buf[k];
+                hex_line[pos++] = HEX_DIGITS[(u >> 12) & 0xFU];
+                hex_line[pos++] = HEX_DIGITS[(u >> 8) & 0xFU];
+                hex_line[pos++] = HEX_DIGITS[(u >> 4) & 0xFU];
+                hex_line[pos++] = HEX_DIGITS[u & 0xFU];
+            }
+            hex_line[pos] = '\0';
+            semg_hal_tx_line(hex_line);
+            (void)semg_rtos_submit_block(block_buf, SEMG_DMA_BLOCK_SAMPLES, C);
+            sample_idx = 0U;
+        }
+    }
+}
+
+static void init_adc_continuous_dma(uint32_t num_channels, float adc_scale) {
+    (void)num_channels;
+    g_adc_num_channels = 2U;
+    g_adc_scale_factor = adc_scale;
+
+    adc_oneshot_unit_init_cfg_t unit_cfg = {
+        .unit_id = ADC_UNIT_1,
+        .ulp_mode = ADC_ULP_MODE_DISABLE,
+    };
+    ESP_ERROR_CHECK(adc_oneshot_new_unit(&unit_cfg, &g_adc2_oneshot));
+
+    adc_oneshot_chan_cfg_t chan_cfg = {
+        .bitwidth = ADC_BITWIDTH_DEFAULT,
+        .atten = ADC_ATTEN_DB_12,
+    };
+    ESP_ERROR_CHECK(adc_oneshot_config_channel(g_adc2_oneshot, ADC_CHANNEL_2, &chan_cfg)); /* GPIO3 */
+    ESP_ERROR_CHECK(adc_oneshot_config_channel(g_adc2_oneshot, ADC_CHANNEL_7, &chan_cfg)); /* GPIO8 */
+
+    g_adc2_tick_sem = xSemaphoreCreateBinary();
+    configASSERT(g_adc2_tick_sem != NULL);
+    BaseType_t ok = xTaskCreatePinnedToCore(vTaskAdc2OneshotReader, "vTaskAdc1Oneshot", 3072, NULL, 11, NULL, 0);
+    configASSERT(ok == pdPASS);
+
+    esp_timer_handle_t timer = NULL;
+    const esp_timer_create_args_t targs = {
+        .callback = adc2_timer_cb,
+        .arg = NULL,
+        .name = "adc1_2khz"
+    };
+    ESP_ERROR_CHECK(esp_timer_create(&targs, &timer));
+    ESP_ERROR_CHECK(esp_timer_start_periodic(timer, 500ULL)); /* 500 us = 2000 Hz */
+    ESP_LOGI(TAG, "ADC1 Oneshot 2000 Hz initialized on GPIO3 (CH2) & GPIO8 (CH7)");
+}
+#else
+static adc_continuous_handle_t g_adc_handle = NULL;
 static void vTaskAdcDmaReader(void *pvParameters) {
     (void)pvParameters;
     const uint32_t C = g_adc_num_channels;
     const uint32_t osr = CONFIG_SEMG_ADC_OVERSAMPLE_FACTOR;
     const float mv_per_lsb = (float)CONFIG_SEMG_ADC_VREF_MV / 2048.0f;
 
-    uint8_t dma_rx_buf[1024];
+    static uint8_t dma_rx_buf[1024];
     int32_t ch_accum[MAX_CHANNELS] = {0};
     uint32_t ch_count[MAX_CHANNELS] = {0};
-    int16_t block_buf[SEMG_DMA_BLOCK_SAMPLES * MAX_CHANNELS];
+    static int16_t block_buf[SEMG_DMA_BLOCK_SAMPLES * MAX_CHANNELS];
+    static int16_t raw_centered_buf[SEMG_DMA_BLOCK_SAMPLES * MAX_CHANNELS];
+    static char hex_line[20 + SEMG_DMA_BLOCK_SAMPLES * MAX_CHANNELS * 4];
+    static const char HEX_DIGITS[] = "0123456789ABCDEF";
     uint32_t sample_idx = 0U;
 
     while (1) {
@@ -295,11 +463,26 @@ static void vTaskAdcDmaReader(void *pvParameters) {
                         if (q > 32767) q = 32767;
                         if (q < -32768) q = -32768;
                         block_buf[sample_idx * C + c] = (int16_t)q;
+                        int32_t rc = (int32_t)lrintf(mean_lsb);
+                        if (rc > 32767) rc = 32767;
+                        if (rc < -32768) rc = -32768;
+                        raw_centered_buf[sample_idx * C + c] = (int16_t)rc;
                         ch_accum[c] = 0;
                         ch_count[c] = 0U;
                     }
                     sample_idx++;
                     if (sample_idx >= SEMG_DMA_BLOCK_SAMPLES) {
+                        int pos = snprintf(hex_line, sizeof(hex_line), "SEMG_ADC_BLK:");
+                        uint32_t total_vals = SEMG_DMA_BLOCK_SAMPLES * C;
+                        for (uint32_t k = 0U; k < total_vals && pos + 5 < (int)sizeof(hex_line); k++) {
+                            uint16_t u = (uint16_t)raw_centered_buf[k];
+                            hex_line[pos++] = HEX_DIGITS[(u >> 12) & 0xFU];
+                            hex_line[pos++] = HEX_DIGITS[(u >> 8) & 0xFU];
+                            hex_line[pos++] = HEX_DIGITS[(u >> 4) & 0xFU];
+                            hex_line[pos++] = HEX_DIGITS[u & 0xFU];
+                        }
+                        hex_line[pos] = '\0';
+                        semg_hal_tx_line(hex_line);
                         (void)semg_rtos_submit_block(block_buf, SEMG_DMA_BLOCK_SAMPLES, C);
                         sample_idx = 0U;
                     }
@@ -329,11 +512,7 @@ static void init_adc_continuous_dma(uint32_t num_channels, float adc_scale) {
 
     adc_digi_pattern_config_t pattern[MAX_CHANNELS];
     for (uint32_t c = 0U; c < active_ch; c++) {
-#ifdef ADC_ATTEN_DB_12
         pattern[c].atten = ADC_ATTEN_DB_12;
-#else
-        pattern[c].atten = ADC_ATTEN_DB_11;
-#endif
         if (c < 10U) {
             pattern[c].channel = (uint8_t)c;
             pattern[c].unit    = ADC_UNIT_1;
@@ -347,7 +526,7 @@ static void init_adc_continuous_dma(uint32_t num_channels, float adc_scale) {
     adc_continuous_config_t dig_cfg = {
         .sample_freq_hz = hw_freq_hz,
         .conv_mode      = (active_ch <= 10U) ? ADC_CONV_SINGLE_UNIT_1 : ADC_CONV_BOTH_UNIT,
-        .format_mode    = ADC_DIGI_OUTPUT_FORMAT_TYPE2,
+        .format         = ADC_DIGI_OUTPUT_FORMAT_TYPE2,
         .pattern_num    = active_ch,
         .adc_pattern    = pattern
     };
@@ -356,6 +535,7 @@ static void init_adc_continuous_dma(uint32_t num_channels, float adc_scale) {
 
     xTaskCreatePinnedToCore(vTaskAdcDmaReader, "vTaskAdcDmaReader", 4096, NULL, 11, NULL, 0);
 }
+#endif /* CONFIG_SEMG_DATASET_KHUSHABA_2CH */
 
 #elif defined(CONFIG_SEMG_ACQ_MODE_SELFTEST_LOOP)
 

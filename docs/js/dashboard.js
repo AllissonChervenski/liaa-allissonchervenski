@@ -5,7 +5,7 @@
  *  2. Gráfico comparativo dos 10 modelos (M01–M10) no silício físico por dataset
  *  3. Os 12 gráficos técnicos existentes com detalhamento expandido no card e no modal lightbox
  *  4. Renderização hierárquica completa: Modelos (M01–M14) > Número de Canais > Quantização
- *  5. Menu sanduíche lateral direito e acessibilidade (Escape / ARIA)
+ *  5. Ampliação por diálogo nativo e tabelas de dados dos gráficos
  */
 
 const chartRegistry = {};
@@ -14,7 +14,7 @@ let heroChartInstance = null;
 let phys10ChartInstance = null;
 
 const heroState = {
-  metric: "irc_iee",     // "irc_iee" | "acc_lat" | "energy_sram"
+  metric: "acc_lat",     // "irc_iee" | "acc_lat" | "energy_sram"
   scope: "population",   // "population" (padrão: média dos sujeitos) | "best_subject"
 };
 
@@ -22,14 +22,16 @@ let phys10Dataset = "ninapro_db2";
 let activeHierarchyModel = "M01"; // "M01".."M14" | "ALL"
 
 document.addEventListener("DOMContentLoaded", function () {
-  initHamburgerMenu();
   if (typeof Chart !== "undefined") {
-    initPhysicalHero();
+    Chart.defaults.color = "#50635e";
+    Chart.defaults.borderColor = "#d5ded7";
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) Chart.defaults.animation = false;
     initPhysical10Models();
     initCharts();
+    initChartModal();
   }
+  initPhysicalHero();
   initBenchmarkHierarchy();
-  initChartModal();
 });
 
 function fmtNum(val, decimals = 2) {
@@ -47,14 +49,6 @@ function fmtBytes(bytes) {
   return `${Math.round(bytes)} B`;
 }
 
-function escapeHtml(str) {
-  return String(str)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
 /* ============================================================================
    1. GRÁFICO COMPARATIVO DE ABERTURA: ESP32-S3 FÍSICO (LDA vs CNN-1D, 4 DATASETS)
    ============================================================================ */
@@ -70,7 +64,10 @@ function initPhysicalHero() {
   metricBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       heroState.metric = btn.getAttribute("data-hero-metric");
-      metricBtns.forEach((b) => b.classList.toggle("active", b === btn));
+      metricBtns.forEach((button) => {
+        button.classList.toggle("active", button === btn);
+        button.setAttribute("aria-pressed", String(button === btn));
+      });
       renderPhysicalHero();
     });
   });
@@ -78,7 +75,10 @@ function initPhysicalHero() {
   scopeBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       heroState.scope = btn.getAttribute("data-hero-scope");
-      scopeBtns.forEach((b) => b.classList.toggle("active", b === btn));
+      scopeBtns.forEach((button) => {
+        button.classList.toggle("active", button === btn);
+        button.setAttribute("aria-pressed", String(button === btn));
+      });
       renderPhysicalHero();
     });
   });
@@ -117,14 +117,14 @@ function renderPhysicalHero() {
   const captionEl = document.getElementById("heroChartCaption");
   const scopeLabel =
     heroState.scope === "population"
-      ? "Média populacional completa (N = 101 sujeitos reais, 100,00% de paridade bit-exata)"
-      : "Melhor sujeito individual de cada dataset no ESP32-S3-WROOM-1 físico";
+      ? "Médias por base, com 101 pessoas no total e 100% de paridade na rodada física"
+      : "Melhor participante de cada base por modelo";
 
   let config;
   if (heroState.metric === "irc_iee") {
     if (captionEl) {
       captionEl.textContent =
-        `Índices IRC e IEE no ESP32-S3 físico (escala logarítmica) — ${scopeLabel}. Passe o cursor sobre qualquer barra para ver acurácia, latência, ROM/SRAM e energia.`;
+        `Índices IRC e IEE no ESP32-S3 físico (escala logarítmica). A escala logarítmica compara proporções. ${scopeLabel}.`;
     }
     config = {
       type: "bar",
@@ -134,8 +134,8 @@ function renderPhysicalHero() {
           {
             label: "Micro-LDA Q7 — IRC",
             data: ldaRows.map((r) => r.irc),
-            backgroundColor: "rgba(37, 99, 235, 0.85)",
-            borderColor: "rgb(37, 99, 235)",
+            backgroundColor: "rgba(38, 114, 84, 0.85)",
+            borderColor: "rgb(38, 114, 84)",
             borderWidth: 1,
             borderRadius: 4,
             _metaRows: ldaRows,
@@ -143,8 +143,8 @@ function renderPhysicalHero() {
           {
             label: "Micro-LDA Q7 — IEE",
             data: ldaRows.map((r) => r.iee),
-            backgroundColor: "rgba(124, 58, 237, 0.82)",
-            borderColor: "rgb(124, 58, 237)",
+            backgroundColor: "rgba(82, 95, 139, 0.82)",
+            borderColor: "rgb(82, 95, 139)",
             borderWidth: 1,
             borderRadius: 4,
             _metaRows: ldaRows,
@@ -152,8 +152,8 @@ function renderPhysicalHero() {
           {
             label: "CNN-1D INT8 — IRC",
             data: cnnRows.map((r) => r.irc),
-            backgroundColor: "rgba(13, 148, 136, 0.85)",
-            borderColor: "rgb(13, 148, 136)",
+            backgroundColor: "rgba(181, 108, 50, 0.85)",
+            borderColor: "rgb(181, 108, 50)",
             borderWidth: 1,
             borderRadius: 4,
             _metaRows: cnnRows,
@@ -205,7 +205,7 @@ function renderPhysicalHero() {
   } else if (heroState.metric === "acc_lat") {
     if (captionEl) {
       captionEl.textContent =
-        `Acurácia Top-1 LOTO (%) vs. Latência Real no Core 1 (ms, escala log) — ${scopeLabel}.`;
+        `As barras contam acertos do primeiro palpite. As linhas mostram o tempo no núcleo de inferência, em escala logarítmica. ${scopeLabel}.`;
     }
     config = {
       type: "bar",
@@ -215,7 +215,7 @@ function renderPhysicalHero() {
           {
             label: "Micro-LDA Q7 — Acurácia (%)",
             data: ldaRows.map((r) => r.top1_mean),
-            backgroundColor: "rgba(37, 99, 235, 0.82)",
+            backgroundColor: "rgba(38, 114, 84, 0.82)",
             borderRadius: 4,
             yAxisID: "yAcc",
             _metaRows: ldaRows,
@@ -223,7 +223,7 @@ function renderPhysicalHero() {
           {
             label: "CNN-1D INT8 — Acurácia (%)",
             data: cnnRows.map((r) => r.top1_mean),
-            backgroundColor: "rgba(13, 148, 136, 0.82)",
+            backgroundColor: "rgba(181, 108, 50, 0.82)",
             borderRadius: 4,
             yAxisID: "yAcc",
             _metaRows: cnnRows,
@@ -232,8 +232,8 @@ function renderPhysicalHero() {
             type: "line",
             label: "Micro-LDA Q7 — Latência Física (ms)",
             data: ldaRows.map((r) => r.lat_mean_ms),
-            borderColor: "rgb(29, 78, 216)",
-            backgroundColor: "rgb(29, 78, 216)",
+            borderColor: "rgb(28, 88, 66)",
+            backgroundColor: "rgb(28, 88, 66)",
             borderWidth: 2.5,
             borderDash: [5, 4],
             pointRadius: 6,
@@ -245,8 +245,8 @@ function renderPhysicalHero() {
             type: "line",
             label: "CNN-1D INT8 — Latência Física (ms)",
             data: cnnRows.map((r) => r.lat_mean_ms),
-            borderColor: "rgb(220, 38, 38)",
-            backgroundColor: "rgb(220, 38, 38)",
+            borderColor: "rgb(158, 82, 43)",
+            backgroundColor: "rgb(158, 82, 43)",
             borderWidth: 2.5,
             pointRadius: 6,
             tension: 0.15,
@@ -297,7 +297,7 @@ function renderPhysicalHero() {
   } else {
     if (captionEl) {
       captionEl.textContent =
-        `Consumo Energético por Inferência (mJ @ 148,5 mW, escala log) e Pegada de SRAM Runtime (KB) — ${scopeLabel}.`;
+        `A energia estimada usa 148,5 mW vezes a duração da inferência. A SRAM mede a memória usada durante a execução. ${scopeLabel}.`;
     }
     config = {
       type: "bar",
@@ -324,8 +324,8 @@ function renderPhysicalHero() {
             type: "line",
             label: "Micro-LDA Q7 — SRAM (KB)",
             data: ldaRows.map((r) => r.sram_kb),
-            borderColor: "rgb(37, 99, 235)",
-            backgroundColor: "rgb(37, 99, 235)",
+            borderColor: "rgb(38, 114, 84)",
+            backgroundColor: "rgb(38, 114, 84)",
             borderWidth: 2.5,
             borderDash: [5, 4],
             pointRadius: 6,
@@ -336,8 +336,8 @@ function renderPhysicalHero() {
             type: "line",
             label: "CNN-1D INT8 — SRAM (KB)",
             data: cnnRows.map((r) => r.sram_kb),
-            borderColor: "rgb(124, 58, 237)",
-            backgroundColor: "rgb(124, 58, 237)",
+            borderColor: "rgb(82, 95, 139)",
+            backgroundColor: "rgb(82, 95, 139)",
             borderWidth: 2.5,
             pointRadius: 6,
             yAxisID: "ySram",
@@ -387,7 +387,7 @@ function renderPhysicalHero() {
   }
 
   const canvas = document.getElementById("chartPhysicalHero");
-  if (canvas) {
+  if (canvas && typeof Chart !== "undefined") {
     if (heroChartInstance) {
       heroChartInstance.destroy();
     }
@@ -431,18 +431,13 @@ function renderPhysicalHero() {
 
 function initPhysical10Models() {
   const data = window.SEMG_BENCHMARK_DATA;
-  if (!data || !data.physicalAll10) return;
-
-  const btns = document.querySelectorAll("[data-phys10-ds]");
-  btns.forEach((btn) => {
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      phys10Dataset = btn.getAttribute("data-phys10-ds");
-      btns.forEach((b) => b.classList.toggle("active", b === btn));
-      renderPhysical10Models();
-    });
+  const select = document.getElementById("physicalDataset");
+  if (!data || !data.physicalAll10 || !select) return;
+  phys10Dataset = select.value;
+  select.addEventListener("change", () => {
+    phys10Dataset = select.value;
+    renderPhysical10Models();
   });
-
   renderPhysical10Models();
 }
 
@@ -461,7 +456,7 @@ function renderPhysical10Models() {
         {
           label: `Acurácia Top-1 Populacional (${dsMeta.short_label}) [%]`,
           data: rows.map((r) => r.top1_mean),
-          backgroundColor: "rgba(37, 99, 235, 0.8)",
+          backgroundColor: "rgba(38, 114, 84, 0.8)",
           borderRadius: 4,
           yAxisID: "yAcc",
         },
@@ -469,8 +464,8 @@ function renderPhysical10Models() {
           type: "line",
           label: "Latência Média Core 1 ESP32-S3 Físico [ms]",
           data: rows.map((r) => r.lat_mean_ms),
-          borderColor: "rgb(220, 38, 38)",
-          backgroundColor: "rgb(220, 38, 38)",
+          borderColor: "rgb(158, 82, 43)",
+          backgroundColor: "rgb(158, 82, 43)",
           borderWidth: 2.5,
           pointRadius: 5,
           tension: 0.2,
@@ -524,9 +519,9 @@ function renderPhysical10Models() {
   chartRegistry["chartPhysical10Models"] = {
     title: `10 Modelos no ESP32-S3 Físico — ${dsMeta.label}`,
     desc: `Média populacional (${dsMeta.population_desc}) com carregamento dinâmico SEW1 em RAM e 100% de paridade bit-exata.`,
-    techDetails: `<strong>O que foi realizado:</strong> Execução real dos 10 modelos C99 (M01–M10) no silício físico ESP32-S3-WROOM-1 sobre todos os ${dsMeta.num_subjects} sujeitos do dataset ${dsMeta.label} (${dsMeta.hw_windows_per_model * 10} inferências físicas). <strong>Por que essas escolhas:</strong> Carregamento dinâmico SEW1 em RAM evita re-flash por sujeito e valida simultaneamente acurácia, latência Core 1 via esp_timer_get_time() e paridade 100% contra o oráculo Host.`,
     config,
   };
+  renderChartTable(canvas, config);
 }
 
 /* ============================================================================
@@ -542,10 +537,6 @@ function initCharts() {
 
   // 1. Acurácia Top-1 Comparativa por Modelo
   registerAndRenderChart("chartAccuracy", {
-    title: "Acurácia Top-1 Comparativa das 14 Arquiteturas",
-    desc: "NinaPro DB2 (S4: 50 classes, 12 canais) vs. Ozdemir et al. (S1: 10 classes, 4 canais) sob protocolo LOTO.",
-    techDetails:
-      "<strong>O que foi realizado:</strong> Avaliação padronizada das 14 arquiteturas (M01–M14) sob split LOTO estritamente livre de vazamento (treino reps [1,3,4,6] vs teste [2,5] no NinaPro; [1,3,4] vs [2,5] no Ozdemir). <strong>Decisões técnicas:</strong> Uso de Z-score calibrado apenas no treino, quantização de entrada int16 e comparação direta entre bases de alta densidade (50 classes) e baixa densidade (10 classes) para revelar onde Deep Learning e 636 features superam o LDA clássico.",
     config: {
       type: "bar",
       data: {
@@ -554,16 +545,16 @@ function initCharts() {
           {
             label: "NinaPro DB2 (12CH, 50 Classes) [%]",
             data: [47.02, 59.21, 43.63, 43.63, 43.63, 48.08, 58.98, 49.59, 59.73, 49.26, 58.15, 61.61, 62.08, 68.59],
-            backgroundColor: "rgba(37, 99, 235, 0.78)",
-            borderColor: "rgb(37, 99, 235)",
+            backgroundColor: "rgba(38, 114, 84, 0.78)",
+            borderColor: "rgb(38, 114, 84)",
             borderWidth: 1,
             borderRadius: 4,
           },
           {
             label: "Ozdemir et al. (4CH, 10 Classes) [%]",
             data: [81.20, 80.81, 68.12, 67.73, 67.73, 81.79, 81.79, 81.32, 81.79, 82.78, 64.87, 81.07, 81.15, 82.01],
-            backgroundColor: "rgba(13, 148, 136, 0.78)",
-            borderColor: "rgb(13, 148, 136)",
+            backgroundColor: "rgba(181, 108, 50, 0.78)",
+            borderColor: "rgb(181, 108, 50)",
             borderWidth: 1,
             borderRadius: 4,
           },
@@ -606,10 +597,6 @@ function initCharts() {
   ];
 
   registerAndRenderChart("chartPareto", {
-    title: "Fronteira de Pareto: Latência vs. Acurácia no NinaPro DB2",
-    desc: "Tempo de inferência no ESP32-S3 @ 240 MHz (escala log, QEMU CCOUNT) vs. Acurácia Top-1.",
-    techDetails:
-      "<strong>O que significa:</strong> Modelos mais próximos do canto superior esquerdo (menor latência e maior acurácia) dominam a fronteira ótima de Pareto. <strong>Destaques:</strong> M01 domina em velocidade extrema (0,005 ms), M11 cria um degrau intermediário eficiente (0,097 ms, 58,15%) e M14 domina o topo absoluto (68,59% em 0,425 ms — 3× mais rápido que M12/M13).",
     config: {
       type: "scatter",
       data: {
@@ -620,10 +607,10 @@ function initCharts() {
             backgroundColor: function (ctx) {
               const item = ctx.raw;
               if (item && item.label && item.label.includes("M14")) return "rgb(219, 39, 119)";
-              if (item && item.label && item.label.includes("M11")) return "rgb(220, 38, 38)";
-              if (item && item.label && item.label.includes("M01")) return "rgb(37, 99, 235)";
-              if (item && item.label && item.label.includes("M07")) return "rgb(13, 148, 136)";
-              return "rgba(100, 116, 139, 0.78)";
+              if (item && item.label && item.label.includes("M11")) return "rgb(158, 82, 43)";
+              if (item && item.label && item.label.includes("M01")) return "rgb(38, 114, 84)";
+              if (item && item.label && item.label.includes("M07")) return "rgb(181, 108, 50)";
+              return "rgba(96, 114, 108, 0.78)";
             },
             pointRadius: 7,
             pointHoverRadius: 10,
@@ -644,7 +631,7 @@ function initCharts() {
           },
         },
         scales: {
-          x: { type: "logarithmic", title: { display: true, text: "Latência ESP32-S3 @ 240 MHz (ms) [Escala Log]" } },
+          x: { type: "logarithmic", title: { display: true, text: "Latência no QEMU (ms, escala log)" } },
           y: { min: 35, max: 75, title: { display: true, text: "Acurácia Top-1 NinaPro DB2 (%)" } },
         },
       },
@@ -653,10 +640,6 @@ function initCharts() {
 
   // 3. Consumo Energético Médio por Inferência (mJ)
   registerAndRenderChart("chartEnergy", {
-    title: "Consumo Energético Médio por Inferência (mJ — QEMU CCOUNT)",
-    desc: "Energia computada com potência ativa nominal do ESP32-S3 (148,5 mW @ 240 MHz): Verde < 0,015 mJ | Amarelo < 0,050 mJ | Vermelho ≥ 0,050 mJ.",
-    techDetails:
-      "<strong>Cálculo:</strong> E(mJ) = 148,5 mW × (Latência_ms / 1000). <strong>Por que importa:</strong> Em uma prótese a 20 inferências/segundo (stride 50 ms), reduzir energia por janela de 0,188 mJ (DTW clássico) para 0,00074 mJ (Micro-LDA) ou 0,0144 mJ (M11) multiplica drasticamente a autonomia diária da bateria permitindo permanência > 99% em Light Sleep.",
     config: {
       type: "bar",
       data: {
@@ -695,10 +678,6 @@ function initCharts() {
 
   // 4. Resiliência à Quantização: Float32 vs INT8
   registerAndRenderChart("chartQuant", {
-    title: "Resiliência à Quantização: Float32 vs. INT8 (NinaPro 12CH)",
-    desc: "Colapso da CNN-1D pura (9,86%) sob entrada 8-bit vs. estabilidade do Micro-LDA, M11 e blindagem contrastiva do M13/M14.",
-    techDetails:
-      "<strong>O que foi realizado:</strong> Simulação de ADC de 8 bits (±5 mV → LSB = 39,37 µV) e quantização INT8 sobre 15.824 janelas LOTO do NinaPro DB2. <strong>Por que ocorreu o colapso na M02:</strong> O degrau de 39,4 µV destrói micro-gradientes da camada Conv1D de entrada, enquanto o M13 (SupCon) compacta clusters L2 reduzindo a perda de quantização para apenas 0,08 pp.",
     config: {
       type: "bar",
       data: {
@@ -707,13 +686,13 @@ function initCharts() {
           {
             label: "Precisão Float32 [%]",
             data: [47.86, 58.62, 55.30, 58.15, 58.94, 59.27, 64.35],
-            backgroundColor: "rgba(59, 130, 246, 0.82)",
+            backgroundColor: "rgba(38, 114, 84, 0.82)",
             borderRadius: 4,
           },
           {
             label: "Quantização INT8 (8 bits) [%]",
             data: [53.11, 9.86, 42.44, 51.74, 58.36, 59.19, 63.06],
-            backgroundColor: "rgba(244, 63, 94, 0.82)",
+            backgroundColor: "rgba(181, 108, 50, 0.82)",
             borderRadius: 4,
           },
         ],
@@ -738,10 +717,6 @@ function initCharts() {
 
   // 5. Índice IRC (QEMU CCOUNT — todas as 14 arquiteturas)
   registerAndRenderChart("chartIrc", {
-    title: "Índice IRC (QEMU Bare-Metal): Responsividade de Decodificação",
-    desc: "IRC = (Acurácia % × Nº Gestos) / Latência (ms) [Escala Logarítmica] para as 14 arquiteturas.",
-    techDetails:
-      "<strong>Significado:</strong> Quantifica quantos gestos corretamente decodificados a CPU entrega por milissegundo de computação pura. <strong>Decisão técnica:</strong> O uso de escala logarítmica permite comparar desde o M01 (469 mil a 686 mil no CCOUNT bare-metal) até redes 2D profundas (1,3 mil a 2,5 mil) no mesmo plano visual.",
     config: {
       type: "bar",
       data: {
@@ -781,10 +756,6 @@ function initCharts() {
 
   // 6. Índice IEE (QEMU CCOUNT — todas as 14 arquiteturas)
   registerAndRenderChart("chartIee", {
-    title: "Índice IEE (QEMU Bare-Metal): Eficiência Embarcada em Silício",
-    desc: "IEE = (Acurácia % × Nº Gestos) / (Energia_mJ × log10(SRAM_KB)) [Escala Logarítmica].",
-    techDetails:
-      "<strong>Significado:</strong> Penaliza simultaneamente consumo energético e pegada de memória SRAM (em escala log10 para equilibrar o teto de 512 KB do ESP32-S3). <strong>Destaque:</strong> M01 lidera por não exigir arena convolucional (0 B extra), seguido por M08 (DTW+LDA), M05 (LB-Keogh) e M11 (Hierárquico, 3,5× acima da CNN-1D).",
     config: {
       type: "bar",
       data: {
@@ -824,10 +795,6 @@ function initCharts() {
 
   // 7. Suavização Temporal Causal (Passo 1)
   registerAndRenderChart("chartSmoothing", {
-    title: "Suavização Temporal Causal: Acurácia Top-1 vs. Janela K",
-    desc: "Buffer circular FIFO causal de predições passadas (K = 1 a K = 9, atraso 0 a 400 ms) sem retreino.",
-    techDetails:
-      "<strong>O que foi realizado:</strong> Aplicação de votação majoritária e Soft Voting causal (acumulação inteira de logits int32) com reinicialização estrita nas fronteiras de repetição (15.824 janelas NinaPro e 2.340 Ozdemir). <strong>Por que K=5 (200 ms) é o padrão clínico:</strong> Estabiliza glitches transitórios de contração respeitando o limiar perceptivo de próteses (≤ 200–300 ms) com apenas 5 a 200 bytes de SRAM e < 0,2 µs de CPU.",
     config: {
       type: "line",
       data: {
@@ -861,7 +828,7 @@ function initCharts() {
           {
             label: "NinaPro M02 (CNN-1D) [50cls]",
             data: [58.62, 59.88, 60.55, 61.43, 61.99],
-            borderColor: "rgb(37, 99, 235)",
+            borderColor: "rgb(38, 114, 84)",
             borderWidth: 2,
             tension: 0.25,
             pointRadius: 5,
@@ -869,7 +836,7 @@ function initCharts() {
           {
             label: "NinaPro M11 (Hierárquico) [50cls]",
             data: [58.08, 59.23, 59.79, 60.83, 61.62],
-            borderColor: "rgb(220, 38, 38)",
+            borderColor: "rgb(158, 82, 43)",
             borderWidth: 2,
             tension: 0.25,
             pointRadius: 5,
@@ -885,7 +852,7 @@ function initCharts() {
           {
             label: "Ozdemir M07 (Cascata) [10cls, 4CH]",
             data: [82.26, 82.95, 84.15, 84.10, 85.00],
-            borderColor: "rgb(13, 148, 136)",
+            borderColor: "rgb(181, 108, 50)",
             borderWidth: 2,
             borderDash: [5, 5],
             tension: 0.25,
@@ -923,10 +890,6 @@ function initCharts() {
 
   // 8. Ganho Absoluto de Acurácia (+Δ%) com Suavização Temporal
   registerAndRenderChart("chartSmoothingDelta", {
-    title: "Ganho Absoluto de Acurácia (+Δ%) com Suavização Causal",
-    desc: "Incremento obtido sem retreino em K = 5 (ótimo clínico, 200 ms) e K = 9 (máximo, 400 ms).",
-    techDetails:
-      "<strong>Insight técnico:</strong> Arquiteturas treinadas com SupCon + Soft Voting (M12, M13, M14) produzem logits melhor calibrados; por isso acumular evidência temporal no M14 gera +5,53 pp em K=5 e +8,00 pp em K=9 — mais que o dobro do ganho da votação discreta pura no LDA (+1,46 pp).",
     config: {
       type: "bar",
       data: {
@@ -935,19 +898,19 @@ function initCharts() {
           {
             label: "NinaPro 12CH: Ganho em K=5 (200ms) [+%]",
             data: [1.46, 1.93, 1.93, 1.71, 3.25, 2.89, 5.53],
-            backgroundColor: "rgba(37, 99, 235, 0.82)",
+            backgroundColor: "rgba(38, 114, 84, 0.82)",
             borderRadius: 4,
           },
           {
             label: "NinaPro 12CH: Ganho Máx em K=9 (400ms) [+%]",
             data: [2.83, 3.37, 2.73, 3.55, 5.06, 4.38, 8.00],
-            backgroundColor: "rgba(220, 38, 38, 0.82)",
+            backgroundColor: "rgba(158, 82, 43, 0.82)",
             borderRadius: 4,
           },
           {
             label: "Ozdemir 4CH: Ganho em K=5 (200ms) [+%]",
             data: [0.56, 1.62, 1.88, -0.04, 2.31, 2.43, 2.48],
-            backgroundColor: "rgba(13, 148, 136, 0.82)",
+            backgroundColor: "rgba(181, 108, 50, 0.82)",
             borderRadius: 4,
           },
           {
@@ -978,10 +941,6 @@ function initCharts() {
 
   // 9. Latência: QEMU vs Silício Físico Real (µs, escala log)
   registerAndRenderChart("chartHwLatencyLog", {
-    title: "Latência de Execução: Emulador QEMU vs. Silício Físico (ESP32-S3-WROOM-1)",
-    desc: "Escala logarítmica (µs) — Ozdemir 4CH: QEMU Bare-Metal vs. QEMU FreeRTOS Dual-Core vs. ESP32-S3 Físico Real (93.600 janelas/modelo).",
-    techDetails:
-      "<strong>Por que existe diferença entre QEMU e silício real:</strong> O QEMU emula execução ideal de 1 instrução/ciclo sem latência de cache L1/flash SPI, preempção de interrupções USB-JTAG nem stalls de pipeline LX7. No silício real com FreeRTOS SMP, o Micro-LDA leva 330,22 µs e a CNN-1D 6.575,07 µs (p99 quase idêntico à média, provando altíssimo determinismo).",
     config: {
       type: "bar",
       data: {
@@ -990,19 +949,19 @@ function initCharts() {
           {
             label: "QEMU Bare-Metal (CCOUNT Ideal) [µs]",
             data: [1.27, null, 123.28, 174.65],
-            backgroundColor: "rgba(37, 99, 235, 0.82)",
+            backgroundColor: "rgba(38, 114, 84, 0.82)",
             borderRadius: 4,
           },
           {
             label: "QEMU FreeRTOS Dual-Core (Core 1) [µs]",
             data: [8.58, 18.50, 157.34, 277.72],
-            backgroundColor: "rgba(13, 148, 136, 0.82)",
+            backgroundColor: "rgba(181, 108, 50, 0.82)",
             borderRadius: 4,
           },
           {
             label: "ESP32-S3-WROOM Físico Real (40 Suj.) [µs]",
             data: [330.22, 347.55, 6575.07, 6610.04],
-            backgroundColor: "rgba(220, 38, 38, 0.85)",
+            backgroundColor: "rgba(158, 82, 43, 0.85)",
             borderRadius: 4,
           },
         ],
@@ -1028,10 +987,6 @@ function initCharts() {
 
   // 10. Uso do Orçamento de Tempo Real (% do Stride de 50 ms)
   registerAndRenderChart("chartHwCpuBudget", {
-    title: "Uso do Orçamento de Tempo Real (% do Stride de 50.000 µs)",
-    desc: "Percentual da janela de 50 ms consumida por inferência. Mesmo no silício físico sem SIMD PIE, a CNN-1D deixa 86,85% livres.",
-    techDetails:
-      "<strong>Significado clínico:</strong> Como chega 1 nova janela a cada 50 ms (20 Hz), qualquer modelo abaixo de 100% opera em tempo real estrito sem perda de deadline. O Micro-LDA ocupa apenas 0,66% do Core 1 e a CNN-1D ocupa 13,15% (Ozdemir 4CH) ou 28,30% (NinaPro 12CH), garantindo folga ampla para BLE, controle PID de motores e Light Sleep.",
     config: {
       type: "bar",
       data: {
@@ -1040,7 +995,7 @@ function initCharts() {
           {
             label: "Micro-LDA Q7 (% de 50 ms)",
             data: [0.0626, 0.0172, 0.6604, 2.1037],
-            backgroundColor: "rgba(37, 99, 235, 0.82)",
+            backgroundColor: "rgba(38, 114, 84, 0.82)",
             borderRadius: 4,
           },
           {
@@ -1075,10 +1030,6 @@ function initCharts() {
   const physCnnLat = [6571.08, 6577.58, 6568.52, 6581.22, 6577.83, 6571.46, 6565.94, 6566.26, 6569.83, 6557.44, 6576.37, 6581.5, 6568.59, 6584.67, 6567.48, 6570.09, 6590.61, 6574.09, 6574.57, 6583.96, 6583.54, 6577.05, 6576.89, 6573.22, 6588.25, 6577.06, 6578.55, 6585.0, 6576.39, 6584.08, 6567.36, 6577.41, 6578.31, 6568.37, 6568.84, 6578.41, 6586.82, 6568.64, 6560.2, 6569.41];
 
   registerAndRenderChart("chartHwPopLatency", {
-    title: "Estabilidade da Latência no Silício Físico Real (S1–S40) vs. QEMU FreeRTOS",
-    desc: "Variância ínfima (< 0,5%) entre todos os 40 sujeitos do Ozdemir (2.340 janelas/sujeito, 187.200 inferências) no ESP32-S3.",
-    techDetails:
-      "<strong>O que prova:</strong> A curva perfeitamente plana ao longo de 40 sujeitos confirma determinismo temporal rígido (zero vazamento de memória, zero fragmentação de heap pois o firmware é 100% estático e zero deadline misses sob FreeRTOS SMP).",
     config: {
       type: "line",
       data: {
@@ -1087,7 +1038,7 @@ function initCharts() {
           {
             label: "ESP32-S3 Físico — CNN-1D INT8 [µs]",
             data: physCnnLat,
-            borderColor: "rgb(220, 38, 38)",
+            borderColor: "rgb(158, 82, 43)",
             borderWidth: 2,
             pointRadius: 2.5,
             tension: 0.15,
@@ -1095,7 +1046,7 @@ function initCharts() {
           {
             label: "ESP32-S3 Físico — Micro-LDA Q7 [µs]",
             data: physLdaLat,
-            borderColor: "rgb(37, 99, 235)",
+            borderColor: "rgb(38, 114, 84)",
             borderWidth: 2,
             pointRadius: 2.5,
             tension: 0.15,
@@ -1111,7 +1062,7 @@ function initCharts() {
           {
             label: "QEMU FreeRTOS — Micro-LDA Q7 (8,58 µs)",
             data: Array(40).fill(8.58),
-            borderColor: "rgb(13, 148, 136)",
+            borderColor: "rgb(181, 108, 50)",
             borderDash: [6, 4],
             borderWidth: 2,
             pointRadius: 0,
@@ -1138,10 +1089,6 @@ function initCharts() {
   const physCnnAcc = [80.81, 38.25, 37.01, 35.34, 32.22, 45.3, 44.96, 50.73, 45.38, 49.91, 39.62, 33.33, 46.45, 37.31, 61.37, 44.44, 19.62, 36.62, 49.53, 33.33, 29.4, 33.03, 28.93, 31.62, 31.11, 43.93, 32.22, 33.85, 34.96, 24.7, 40.51, 27.69, 30.68, 48.59, 39.49, 43.38, 26.75, 37.95, 51.75, 40.6];
 
   registerAndRenderChart("chartHwPopAccuracy", {
-    title: "Transferência Cross-Subject sem Recalibração (Pesos de S1 em S1–S40 no Silício)",
-    desc: "100% bit-exata vs. Host: pesos fixos de S1 testados em 40 sujeitos (média 42,10% LDA vs. 39,32% CNN) — justifica a calibração por sujeito SEW1 (76,82% média!).",
-    techDetails:
-      "<strong>Insight clínico crítico:</strong> Quando pesos estáticos gravados em Flash para o sujeito S1 (81,2%) são aplicados sem recalibração a outros 39 usuários, a acurácia cai para ~42% devido à variabilidade anatômica e impedância pele-eletrodo. Foi exatamente esse achado que motivou o protocolo de carregamento dinâmico SEW1 em RAM (que elevou a média real no Ozdemir para 76,82%!).",
     config: {
       type: "bar",
       data: {
@@ -1150,13 +1097,13 @@ function initCharts() {
           {
             label: "Micro-LDA Q7 (Pesos S1 fixos) [%]",
             data: physLdaAcc,
-            backgroundColor: "rgba(37, 99, 235, 0.78)",
+            backgroundColor: "rgba(38, 114, 84, 0.78)",
             borderRadius: 2,
           },
           {
             label: "CNN-1D INT8 (Pesos S1 fixos) [%]",
             data: physCnnAcc,
-            backgroundColor: "rgba(13, 148, 136, 0.78)",
+            backgroundColor: "rgba(181, 108, 50, 0.78)",
             borderRadius: 2,
           },
         ],
@@ -1180,9 +1127,17 @@ function initCharts() {
 function registerAndRenderChart(canvasId, meta) {
   chartRegistry[canvasId] = meta;
   const canvas = document.getElementById(canvasId);
-  if (canvas) {
+  if (!canvas) return;
+  const panel = canvas.closest(".reading-panel");
+
+  function render() {
+    if (Chart.getChart(canvas) || (panel && !panel.open)) return;
     new Chart(canvas, meta.config);
+    renderChartTable(canvas, meta.config);
   }
+
+  if (panel) panel.addEventListener("toggle", render);
+  render();
 }
 
 /* ============================================================================
@@ -1197,24 +1152,15 @@ function initBenchmarkHierarchy() {
 
   const models = data.modelsHierarchy;
 
-  // Monta botões de navegação de nível 1 (Modelos)
-  const navHtml = [
-    ...models.map(
-      (m) =>
-        `<button type="button" class="hierarchy-model-btn ${m.id === activeHierarchyModel ? "active" : ""}" data-hier-model="${m.id}">${escapeHtml(m.short_name)}</button>`
-    ),
-    `<button type="button" class="hierarchy-model-btn ${activeHierarchyModel === "ALL" ? "active" : ""}" data-hier-model="ALL">Ver Todos (M01–M14)</button>`,
-  ];
-  navRoot.innerHTML = navHtml.join("");
-
-  navRoot.querySelectorAll("[data-hier-model]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      activeHierarchyModel = btn.getAttribute("data-hier-model");
-      navRoot.querySelectorAll("[data-hier-model]").forEach((b) => b.classList.toggle("active", b === btn));
-      renderHierarchyModels();
-    });
+  navRoot.innerHTML = [
+    ...models.map((model) => `<option value="${escapeHtml(model.id)}">${escapeHtml(model.short_name)}</option>`),
+    '<option value="ALL">Todos os modelos</option>',
+  ].join("");
+  navRoot.value = activeHierarchyModel;
+  navRoot.addEventListener("change", () => {
+    activeHierarchyModel = navRoot.value;
+    renderHierarchyModels();
   });
-
   renderHierarchyModels();
 }
 
@@ -1254,19 +1200,20 @@ function renderSingleModelHierarchy(m) {
       <div class="hierarchy-level-heading">
         <span>Validação Populacional no ESP32-S3-WROOM-1 Físico (4 Datasets, 101 Sujeitos, 100% Paridade)</span>
       </div>
-      <div class="table-wrapper" style="margin-top:0.5rem; margin-bottom:1.25rem;">
+      <div class="table-wrapper" tabindex="0" role="region" aria-label="Tabela de resultados" style="margin-top:0.5rem; margin-bottom:1.25rem;">
         <table>
+          <caption>Resultados na placa por dataset e configuração de canais</caption>
           <thead>
             <tr>
-              <th>Dataset (Canais)</th>
-              <th>Sujeitos</th>
-              <th>Top-1 LOTO (Média &plusmn; DP)</th>
-              <th>Macro-F1</th>
-              <th>Latência Core 1</th>
-              <th>Energia (mJ)</th>
-              <th>ROM / SRAM</th>
-              <th>IRC Físico</th>
-              <th>IEE Físico</th>
+              <th scope="col">Dataset (Canais)</th>
+              <th scope="col">Sujeitos</th>
+              <th scope="col">Top-1 LOTO (Média &plusmn; DP)</th>
+              <th scope="col">Macro-F1</th>
+              <th scope="col">Latência Core 1</th>
+              <th scope="col">Energia estimada (mJ)</th>
+              <th scope="col">ROM / SRAM</th>
+              <th scope="col">IRC Físico</th>
+              <th scope="col">IEE Físico</th>
             </tr>
           </thead>
           <tbody>
@@ -1274,7 +1221,7 @@ function renderSingleModelHierarchy(m) {
               .map(
                 (r) => `
               <tr class="row-physical">
-                <td><strong>${escapeHtml(r.dataset_label)}</strong></td>
+                <th scope="row">${escapeHtml(r.dataset_label)}</th>
                 <td>${r.num_subjects}</td>
                 <td><strong>${fmtNum(r.top1_mean, 2)}%</strong> &plusmn; ${fmtNum(r.top1_std, 2)}%</td>
                 <td>${fmtNum(r.f1_mean, 2)}%</td>
@@ -1295,8 +1242,7 @@ function renderSingleModelHierarchy(m) {
 
   // Nível 2: Subsessões por Número de Canais -> Nível 3: Subsubsessão por Quantização
   const channelsHtml = m.channels
-    .map((ch, idx) => {
-      const openByDefault = idx === 0 || (ch.dataset_key === "ozdemir" && ch.num_channels === 4);
+    .map((ch) => {
       const qRowsHtml = ch.quantizations
         .map((q) => {
           const rowClass =
@@ -1321,7 +1267,7 @@ function renderSingleModelHierarchy(m) {
               : `${q.delta_vs_fp32_pp > 0 ? "+" : ""}${fmtNum(q.delta_vs_fp32_pp, 2)} pp`;
           return `
             <tr class="${rowClass}">
-              <td><code>${escapeHtml(q.precision)}</code>${badge}</td>
+              <th scope="row"><code>${escapeHtml(q.precision)}</code>${badge}</th>
               <td>${q.bytes_per_sample} B (${fmtNum(q.rate_kbps, 1)} kB/s)</td>
               <td><strong>${fmtNum(q.top1_pct, 2)}%</strong></td>
               <td>${fmtNum(q.bal_acc_pct, 2)}%</td>
@@ -1336,10 +1282,10 @@ function renderSingleModelHierarchy(m) {
         .join("");
 
       return `
-        <details class="hierarchy-channel-group" ${openByDefault ? "open" : ""}>
+        <details class="hierarchy-channel-group">
           <summary>
             <span>
-              <span class="badge badge-neutral">Subsessão: ${ch.num_channels} ${ch.num_channels === 1 ? "Canal" : "Canais"}</span>
+              <span>${ch.num_channels} ${ch.num_channels === 1 ? "Canal" : "Canais"}</span>
               &nbsp; ${escapeHtml(ch.dataset_label)}
             </span>
             <span class="hierarchy-channel-meta">
@@ -1352,21 +1298,22 @@ function renderSingleModelHierarchy(m) {
           </summary>
           <div class="hierarchy-quant-subpanel">
             <div class="hierarchy-quant-label">
-              Subsubsessão: Quantização dos Dados (${ch.quantizations.length} ${ch.quantizations.length === 1 ? "nível" : "níveis"})
+              Precisão do sinal de entrada (${ch.quantizations.length} ${ch.quantizations.length === 1 ? "nível" : "níveis"})
             </div>
-            <div class="table-wrapper" style="margin-top:0.35rem;">
+            <div class="table-wrapper" tabindex="0" role="region" aria-label="Tabela de resultados" style="margin-top:0.35rem;">
               <table>
+                <caption>Resultados por precisão do sinal</caption>
                 <thead>
                   <tr>
-                    <th>Quantização</th>
-                    <th>Largura de Banda</th>
-                    <th>Acurácia Top-1</th>
-                    <th>Balanced Acc</th>
-                    <th>Macro-F1</th>
-                    <th>&Delta; vs. Float32</th>
-                    <th>Energia</th>
-                    <th>IRC</th>
-                    <th>IEE</th>
+                    <th scope="col">Quantização</th>
+                    <th scope="col">Largura de Banda</th>
+                    <th scope="col">Acurácia Top-1</th>
+                    <th scope="col">Acurácia balanceada</th>
+                    <th scope="col">Macro-F1</th>
+                    <th scope="col">&Delta; vs. Float32</th>
+                    <th scope="col">Energia estimada</th>
+                    <th scope="col">IRC</th>
+                    <th scope="col">IEE</th>
                   </tr>
                 </thead>
                 <tbody>${qRowsHtml}</tbody>
@@ -1389,7 +1336,9 @@ function renderSingleModelHierarchy(m) {
       </div>
 
       <!-- Detalhes da Arquitetura -->
-      <div class="hierarchy-arch-grid">
+      <details class="reading-panel">
+        <summary>Arquitetura, aritmética e uso de memória</summary>
+        <div class="reading-panel-content hierarchy-arch-grid">
         <div class="hierarchy-arch-box">
           <strong>Topologia &amp; Operação</strong>
           <span>${escapeHtml(m.architecture.topology)}</span>
@@ -1408,16 +1357,21 @@ function renderSingleModelHierarchy(m) {
         </div>
       </div>
 
-      <!-- Por que os resultados são esses -->
+      </details>
+
+      <!-- Interpretação do resultado -->
       <div class="hierarchy-why-box">
-        <strong>Por que os resultados do ${escapeHtml(m.id)} são esses:</strong> ${escapeHtml(m.why_results)}
+        ${escapeHtml(m.why_results)}
       </div>
 
-      ${physHtml}
+      ${physHtml ? `<details class="reading-panel">
+        <summary>Valores por base na placa</summary>
+        <div class="reading-panel-content">${physHtml}</div>
+      </details>` : ""}
 
       <!-- Subsessões: Número de Canais > Quantização -->
       <div class="hierarchy-level-heading" style="justify-content:space-between;">
-        <span>Subsessões por Número de Canais &rarr; Subsubsessão por Quantização (${m.channels.length} configurações)</span>
+        <span>Canais e precisão do sinal (${m.channels.length} configurações)</span>
         <button type="button" class="toggle-pill" data-toggle-channels="${m.id}">Expandir todos os canais</button>
       </div>
       ${channelsHtml}
@@ -1434,113 +1388,35 @@ function initChartModal() {
   const modalCanvas = document.getElementById("modalChartCanvas");
   const modalTitle = document.getElementById("modalChartTitle");
   const modalDesc = document.getElementById("modalChartDesc");
-  const modalTech = document.getElementById("modalChartTechDetails");
   const closeBtn = document.getElementById("closeChartModal");
 
   if (!modal || !modalCanvas || !closeBtn) return;
+  let opener;
 
-  // Evita que cliques dentro de <details class="chart-tech-details"> ou botões internos abram o modal
-  document.querySelectorAll(".chart-tech-details, .chart-card button").forEach((el) => {
-    el.addEventListener("click", (e) => e.stopPropagation());
-  });
-
-  const expandableCards = document.querySelectorAll(".chart-card.expandable");
-  expandableCards.forEach((card) => {
-    card.addEventListener("click", () => {
-      const canvas = card.querySelector("canvas");
-      if (!canvas) return;
-      const meta = chartRegistry[canvas.id];
+  document.querySelectorAll("[data-chart-expand]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const id = button.dataset.chartExpand;
+      const meta = chartRegistry[id];
       if (!meta) return;
+      opener = button;
+      modalTitle.textContent = meta.title ?? document.getElementById(`${id}-title`).textContent;
+      modalDesc.textContent = meta.desc ?? document.getElementById(`${id}-desc`).textContent;
 
-      modalTitle.textContent = meta.title;
-      modalDesc.textContent = meta.desc;
-      if (modalTech) {
-        if (meta.techDetails) {
-          modalTech.innerHTML = meta.techDetails;
-          modalTech.style.display = "block";
-        } else {
-          modalTech.style.display = "none";
-        }
-      }
-
-      if (modalChartInstance) {
-        modalChartInstance.destroy();
-      }
-
-      const expandedConfig = JSON.parse(JSON.stringify(meta.config));
-      if (expandedConfig.options) {
-        expandedConfig.options.responsive = true;
-        expandedConfig.options.maintainAspectRatio = false;
-      }
-
-      // Re-injeta callbacks de funções perdidas no clone JSON
-      if (meta.config.options && meta.config.options.plugins && meta.config.options.plugins.tooltip) {
-        expandedConfig.options.plugins.tooltip.callbacks = meta.config.options.plugins.tooltip.callbacks;
-      }
-      if (meta.config.data && meta.config.data.datasets) {
-        meta.config.data.datasets.forEach((origDs, idx) => {
-          if (origDs.backgroundColor instanceof Function) {
-            expandedConfig.data.datasets[idx].backgroundColor = origDs.backgroundColor;
-          }
-        });
-      }
-
-      modalChartInstance = new Chart(modalCanvas, expandedConfig);
-      modal.classList.add("open");
-      document.body.style.overflow = "hidden";
+      button.focus({ preventScroll: true });
+      modal.showModal();
+      const { config } = meta;
+      modalChartInstance = new Chart(modalCanvas, {
+        type: config.type,
+        data: config.data,
+        options: { ...config.options, responsive: true, maintainAspectRatio: false },
+      });
     });
   });
 
-  function closeModal() {
-    modal.classList.remove("open");
-    document.body.style.overflow = "";
-    if (modalChartInstance) {
-      modalChartInstance.destroy();
-      modalChartInstance = null;
-    }
-  }
-
-  closeBtn.addEventListener("click", closeModal);
-  modal.addEventListener("click", (e) => {
-    if (e.target === modal) closeModal();
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && modal.classList.contains("open")) closeModal();
-  });
-}
-
-/* ============================================================================
-   6. MENU SANDUÍCHE LATERAL DIREITO ESCURO
-   ============================================================================ */
-
-function initHamburgerMenu() {
-  const navToggle = document.getElementById("navToggle");
-  const navClose = document.getElementById("navClose");
-  const siteNav = document.getElementById("siteNav");
-  const navBackdrop = document.getElementById("navBackdrop");
-
-  if (!navToggle || !siteNav || navToggle.dataset.navBound === "1") return;
-  navToggle.dataset.navBound = "1";
-
-  function setMenuOpen(isOpen) {
-    siteNav.classList.toggle("open", isOpen);
-    siteNav.setAttribute("aria-hidden", String(!isOpen));
-    if (navBackdrop) navBackdrop.classList.toggle("open", isOpen);
-    navToggle.classList.toggle("is-open", isOpen);
-    navToggle.setAttribute("aria-expanded", String(isOpen));
-  }
-
-  navToggle.addEventListener("click", (e) => {
-    e.stopPropagation();
-    setMenuOpen(!siteNav.classList.contains("open"));
-  });
-
-  if (navClose) navClose.addEventListener("click", () => setMenuOpen(false));
-  if (navBackdrop) navBackdrop.addEventListener("click", () => setMenuOpen(false));
-  siteNav.querySelectorAll(".nav-link").forEach((link) => {
-    link.addEventListener("click", () => setMenuOpen(false));
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && siteNav.classList.contains("open")) setMenuOpen(false);
+  closeBtn.addEventListener("click", () => modal.close());
+  modal.addEventListener("close", () => {
+    modalChartInstance?.destroy();
+    modalChartInstance = null;
+    opener?.focus({ preventScroll: true });
   });
 }

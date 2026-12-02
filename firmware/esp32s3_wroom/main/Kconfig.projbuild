@@ -63,6 +63,12 @@ menu "sEMG ESP32-S3-WROOM Configuration"
 
         config SEMG_DATASET_NINAPRO_12CH
             bool "NinaPro DB2 (12 Channels, 50 Classes, Fs=2000 Hz)"
+
+        config SEMG_DATASET_NINAPRO_DB3_12CH
+            bool "NinaPro DB3 Amputees (12 Channels, 50 Classes, Fs=2000 Hz)"
+
+        config SEMG_DATASET_KHUSHABA_2CH
+            bool "Khushaba et al. (2 Channels, 10 Classes, Fs=4000 Hz)"
     endchoice
 
     config SEMG_RUN_BOOT_SELFTEST

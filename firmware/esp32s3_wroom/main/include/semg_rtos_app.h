@@ -22,6 +22,13 @@ void semg_rtos_app_init(void);
 /* Submit a 100-sample int16 block into the Ping-Pong DMA buffer and signal Core 0 */
 int semg_rtos_submit_block(const int16_t *samples, uint32_t num_samples, uint32_t num_channels);
 
+/* Submit a full 400-sample int16 window directly to Core 1 inference queue */
+int semg_rtos_submit_window_bytes(const uint8_t *raw_bytes, uint32_t num_samples, uint32_t num_channels);
+
+/* Dynamic RAM weight loading over HIL (section-indexed, zero extra blob buffer) */
+int semg_rtos_load_weight_section(uint8_t section_id, uint32_t offset, const uint8_t *data, uint32_t len);
+int semg_rtos_apply_weights(uint32_t n_ch, uint32_t n_cls, float adc_scale, const float *scalars_8);
+
 /* Reset causal SOS filter, sliding window buffer, and majority voting state */
 void semg_rtos_reset_pipeline(uint8_t bypass_filter, uint8_t engine_mode);
 

@@ -1,7 +1,7 @@
 # Relatório Master Comparativo: DTW Assintoticamente Otimizado vs. Micro-LDA vs. CNN-1D vs. Híbridos (Host, QEMU & ESP32-S3)
 
 > **Escopo Experimental:** Validação completa da proposta de mestrado (*Otimização Assintótica do DTW: Clássico $\mathcal{O}(N^2)$, Sakoe-Chiba $\mathcal{O}(w\cdot N)$, `LB_Keogh` $\mathcal{O}(N)$*) confrontada diretamente com os baselines congelados (`Micro-LDA Q7`, `CNN-1D INT8`) e 5 arquiteturas híbridas (`LDA+CNN H1/H2`, `DTW+LDA`, `DTW+CNN`, `Tri-Híbrido DTW+LDA+CNN`) nos datasets **Ozdemir et al. (4CH, 10 classes)** e **NinaPro DB2 (12CH, 50 classes)**.
-> **Timestamp:** 2026-11-17 02:39:11 -03
+> **Timestamp:** 2026-11-19 02:27:22 -03
 
 ---
 
@@ -9,7 +9,7 @@
 
 - **Compilação C99 Strict (`-std=c99 -O3 -Wall -Wextra -Werror`):** Zero warnings em QEMU (`esp32s3`, `esp32`) e no projeto nativo **ESP-IDF v5.3.2** (`semg_esp32s3.bin` = `240,512` bytes).
 - **Paridade Numérica Host ↔ QEMU (`ESP32-S3`):** **100,00%** em todos os 10 modelos (`M01`–`M10`) com `env_max_diff = 0` (bit-exato).
-- **Status Hardware Físico (`/dev/ttyACM0`):** `PHYSICAL_BOARD_DISCONNECTED`.
+- **Status Hardware Físico (`/dev/ttyACM0`):** `PHYSICAL_ESP32S3_HIL`.
 
 ---
 
@@ -19,31 +19,31 @@
 
 | ID | Arquitetura / Modelo | Acurácia Host LOTO | Macro-F1 Host | Paridade QEMU | Ciclos `CCOUNT` Médios | Latência QEMU (ms) | Flash ROM (Pesos) | SRAM Runtime | Energia (mJ) | **IRC** | **IEE** | Extra (`EE` / `Poda LB`) |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `M01` | **M01_micro_lda_q7** | **81.20%** | 81.28% | 100.0% | `284` | **0.0012** | 200 B | 6.60 KB | 0.00018 | 686,361.8 | 5,639,679.2 | — |
-| `M02` | **M02_cnn1d_int8** | **80.81%** | 80.24% | 100.0% | `41,793` | **0.1741** | 3,066 B | 11.21 KB | 0.02586 | 4,640.7 | 29,773.7 | — |
-| `M03` | **M03_dtw_classic_on2** | **68.12%** | 67.43% | 100.0% | `38,305` | **0.1596** | 1,600 B | 12.85 KB | 0.02370 | 4,268.0 | 25,918.4 | — |
-| `M04` | **M04_dtw_sakoe_chiba** | **67.73%** | 67.08% | 100.0% | `10,586` | **0.0441** | 1,600 B | 6.91 KB | 0.00655 | 15,356.6 | 123,185.6 | — |
-| `M05` | **M05_dtw_lb_keogh** | **67.73%** | 67.08% | 100.0% | `2,452` | **0.0102** | 4,800 B | 7.11 KB | 0.00152 | 66,289.9 | 524,019.8 | Poda LB=84.7% |
-| `M06` | **M06_hybrid_lda_cnn_head** | **81.79%** | 82.22% | 100.0% | `41,914` | **0.1746** | 3,306 B | 11.54 KB | 0.02593 | 4,683.6 | 29,692.2 | — |
-| `M07` | **M07_hybrid_lda_cnn_cascade** | **81.79%** | 82.22% | 100.0% | `18,099` | **0.0754** | 3,266 B | 11.21 KB | 0.01120 | 10,846.1 | 69,586.0 | EE=57.6% |
-| `M08` | **M08_hybrid_dtw_lda** | **81.32%** | 81.41% | 100.0% | `5,705` | **0.0238** | 1,800 B | 6.91 KB | 0.00353 | 34,210.3 | 274,423.6 | Top-M DP=5 |
-| `M09` | **M09_hybrid_dtw_cnn** | **81.79%** | 81.37% | 100.0% | `47,103` | **0.1963** | 4,666 B | 11.52 KB | 0.02915 | 4,167.7 | 26,440.2 | Top-M DP=5 |
-| `M10` | **M10_hybrid_dtw_lda_cnn** | **82.78%** | 83.15% | 100.0% | `22,321` | **0.0930** | 8,506 B | 11.72 KB | 0.01381 | 8,900.5 | 56,070.9 | EE=49.2% |
+| `M01` | **M01_micro_lda_q7** | **81.20%** | 81.28% | 100.0% | `327` | **0.0014** | 200 B | 6.60 KB | 0.00020 | 595,719.7 | 4,894,894.0 | — |
+| `M02` | **M02_cnn1d_int8** | **80.81%** | 80.24% | 100.0% | `42,599` | **0.1775** | 3,066 B | 11.21 KB | 0.02636 | 4,552.9 | 29,210.4 | — |
+| `M03` | **M03_dtw_classic_on2** | **68.12%** | 67.43% | 100.0% | `39,195` | **0.1633** | 1,600 B | 12.85 KB | 0.02425 | 4,171.1 | 25,329.8 | — |
+| `M04` | **M04_dtw_sakoe_chiba** | **67.73%** | 67.08% | 100.0% | `10,875` | **0.0453** | 1,600 B | 6.91 KB | 0.00673 | 14,948.2 | 119,909.8 | — |
+| `M05` | **M05_dtw_lb_keogh** | **67.73%** | 67.08% | 100.0% | `2,564` | **0.0107** | 4,800 B | 7.11 KB | 0.00159 | 63,392.6 | 501,116.9 | Poda LB=84.7% |
+| `M06` | **M06_hybrid_lda_cnn_head** | **81.79%** | 82.22% | 100.0% | `42,884` | **0.1787** | 3,306 B | 11.54 KB | 0.02653 | 4,577.6 | 29,020.4 | — |
+| `M07` | **M07_hybrid_lda_cnn_cascade** | **81.79%** | 82.22% | 100.0% | `18,329` | **0.0764** | 3,266 B | 11.21 KB | 0.01134 | 10,710.1 | 68,713.1 | EE=57.6% |
+| `M08` | **M08_hybrid_dtw_lda** | **81.32%** | 81.41% | 100.0% | `5,953` | **0.0248** | 1,800 B | 6.91 KB | 0.00368 | 32,788.3 | 263,016.5 | Top-M DP=5 |
+| `M09` | **M09_hybrid_dtw_cnn** | **81.79%** | 81.37% | 100.0% | `48,105` | **0.2004** | 4,666 B | 11.52 KB | 0.02976 | 4,080.8 | 25,889.4 | Top-M DP=5 |
+| `M10` | **M10_hybrid_dtw_lda_cnn** | **82.78%** | 83.15% | 100.0% | `23,009` | **0.0959** | 8,506 B | 11.72 KB | 0.01424 | 8,634.3 | 54,394.1 | EE=49.2% |
 
 ### 2.2. Dataset NinaPro DB2 (Sujeito S4, 12 Canais, 50 Classes — 15.824 Janelas LOTO / 500 Janelas QEMU)
 
 | ID | Arquitetura / Modelo | Acurácia Host LOTO | Macro-F1 Host | Paridade QEMU | Ciclos `CCOUNT` Médios | Latência QEMU (ms) | Flash ROM (Pesos) | SRAM Runtime | Energia (mJ) | **IRC** | **IEE** | Extra (`EE` / `Poda LB`) |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `M01` | **M01_micro_lda_q7** | **47.02%** | 48.34% | 100.0% | `1,202` | **0.0050** | 3,000 B | 22.20 KB | 0.00074 | 469,671.4 | 2,349,139.0 | — |
-| `M02` | **M02_cnn1d_int8** | **59.21%** | 52.68% | 100.0% | `83,843` | **0.3493** | 7,922 B | 26.81 KB | 0.05188 | 8,474.1 | 39,952.8 | — |
-| `M03` | **M03_dtw_classic_on2** | **43.63%** | 25.51% | 100.0% | `303,984` | **1.2666** | 24,000 B | 28.45 KB | 0.18809 | 1,722.3 | 7,976.3 | — |
-| `M04` | **M04_dtw_sakoe_chiba** | **43.63%** | 25.51% | 100.0% | `77,617` | **0.3234** | 24,000 B | 22.51 KB | 0.04802 | 6,745.4 | 33,588.1 | — |
-| `M05` | **M05_dtw_lb_keogh** | **43.63%** | 25.51% | 100.0% | `15,207` | **0.0634** | 72,000 B | 22.71 KB | 0.00941 | 34,428.5 | 170,947.5 | Poda LB=95.0% |
-| `M06` | **M06_hybrid_lda_cnn_head** | **48.08%** | 48.67% | 100.0% | `84,899` | **0.3537** | 9,122 B | 27.14 KB | 0.05253 | 6,795.7 | 31,920.8 | — |
-| `M07` | **M07_hybrid_lda_cnn_cascade** | **58.98%** | 53.22% | 100.0% | `64,878` | **0.2703** | 10,922 B | 26.81 KB | 0.04014 | 10,909.1 | 51,433.2 | EE=24.6% |
-| `M08` | **M08_hybrid_dtw_lda** | **49.59%** | 45.92% | 100.0% | `9,237` | **0.0385** | 27,000 B | 22.51 KB | 0.00571 | 64,423.3 | 320,788.9 | Top-M DP=5 |
-| `M09` | **M09_hybrid_dtw_cnn** | **59.73%** | 52.92% | 100.0% | `91,596` | **0.3816** | 31,922 B | 27.12 KB | 0.05668 | 7,825.5 | 36,766.6 | Top-M DP=5 |
-| `M10` | **M10_hybrid_dtw_lda_cnn** | **49.26%** | 48.87% | 100.0% | `52,038` | **0.2168** | 87,122 B | 27.32 KB | 0.03220 | 11,359.4 | 53,251.3 | EE=42.0% |
+| `M01` | **M01_micro_lda_q7** | **47.02%** | 48.34% | 100.0% | `1,170` | **0.0049** | 3,000 B | 22.20 KB | 0.00072 | 482,193.4 | 2,411,769.9 | — |
+| `M02` | **M02_cnn1d_int8** | **59.21%** | 52.68% | 100.0% | `83,271` | **0.3470** | 7,922 B | 26.81 KB | 0.05152 | 8,532.3 | 40,227.2 | — |
+| `M03` | **M03_dtw_classic_on2** | **43.63%** | 25.51% | 100.0% | `299,939` | **1.2497** | 24,000 B | 28.45 KB | 0.18559 | 1,745.5 | 8,083.8 | — |
+| `M04` | **M04_dtw_sakoe_chiba** | **43.63%** | 25.51% | 100.0% | `75,893` | **0.3162** | 24,000 B | 22.51 KB | 0.04696 | 6,898.6 | 34,351.0 | — |
+| `M05` | **M05_dtw_lb_keogh** | **43.63%** | 25.51% | 100.0% | `15,029` | **0.0626** | 72,000 B | 22.71 KB | 0.00930 | 34,837.0 | 172,975.9 | Poda LB=95.0% |
+| `M06` | **M06_hybrid_lda_cnn_head** | **48.08%** | 48.67% | 100.0% | `83,164` | **0.3465** | 9,122 B | 27.14 KB | 0.05146 | 6,937.5 | 32,587.0 | — |
+| `M07` | **M07_hybrid_lda_cnn_cascade** | **58.98%** | 53.22% | 100.0% | `63,572` | **0.2649** | 10,922 B | 26.81 KB | 0.03934 | 11,133.2 | 52,489.7 | EE=24.6% |
+| `M08` | **M08_hybrid_dtw_lda** | **49.59%** | 45.92% | 100.0% | `9,108` | **0.0379** | 27,000 B | 22.51 KB | 0.00564 | 65,336.6 | 325,336.7 | Top-M DP=5 |
+| `M09` | **M09_hybrid_dtw_cnn** | **59.73%** | 52.92% | 100.0% | `90,857` | **0.3786** | 31,922 B | 27.12 KB | 0.05622 | 7,889.1 | 37,065.4 | Top-M DP=5 |
+| `M10` | **M10_hybrid_dtw_lda_cnn** | **49.26%** | 48.87% | 100.0% | `50,969` | **0.2124** | 87,122 B | 27.32 KB | 0.03154 | 11,597.8 | 54,368.6 | EE=42.0% |
 
 ---
 
@@ -61,8 +61,8 @@
 
 ### 3.2. Speedup Medido em Silício Emulado (`ESP32-S3` QEMU `CCOUNT`) — Progressão DTW
 
-- **Ozdemir 4CH (10 Classes):** Clássico $\mathcal{O}(N^2)$ = `0.160 ms` $\rightarrow$ Sakoe-Chiba $\mathcal{O}(w\cdot N)$ = `0.044 ms` (**3.62×** mais rápido) $\rightarrow$ `LB_Keogh` $\mathcal{O}(N)$ (**poda de 84.7% dos templates**) = **`0.010 ms`** (**15.62× speedup total vs. Clássico**, com 0,00% perda de acurácia frente ao Sakoe-Chiba).
-- **NinaPro 12CH (50 Classes):** Clássico $\mathcal{O}(N^2)$ = `1.267 ms` $\rightarrow$ Sakoe-Chiba $\mathcal{O}(w\cdot N)$ = `0.323 ms` (**3.92×** mais rápido) $\rightarrow$ `LB_Keogh` $\mathcal{O}(N)$ (**poda de 95.0% dos templates**) = **`0.063 ms`** (**19.99× speedup total vs. Clássico**, com 0,00% perda de acurácia frente ao Sakoe-Chiba).
+- **Ozdemir 4CH (10 Classes):** Clássico $\mathcal{O}(N^2)$ = `0.163 ms` $\rightarrow$ Sakoe-Chiba $\mathcal{O}(w\cdot N)$ = `0.045 ms` (**3.60×** mais rápido) $\rightarrow$ `LB_Keogh` $\mathcal{O}(N)$ (**poda de 84.7% dos templates**) = **`0.011 ms`** (**15.28× speedup total vs. Clássico**, com 0,00% perda de acurácia frente ao Sakoe-Chiba).
+- **NinaPro 12CH (50 Classes):** Clássico $\mathcal{O}(N^2)$ = `1.250 ms` $\rightarrow$ Sakoe-Chiba $\mathcal{O}(w\cdot N)$ = `0.316 ms` (**3.95×** mais rápido) $\rightarrow$ `LB_Keogh` $\mathcal{O}(N)$ (**poda de 95.0% dos templates**) = **`0.063 ms`** (**19.96× speedup total vs. Clássico**, com 0,00% perda de acurácia frente ao Sakoe-Chiba).
 
 ---
 
@@ -105,4 +105,4 @@
 - **ELF Bare-Metal QEMU (`esp32s3`):** `.text=169,691 B`, `.data=288 B`, `.bss=90,360 B` (Total DRAM = `260,339 B`).
 - **ELF Bare-Metal QEMU (`esp32` LX6):** `.text=169,747 B`, `.bss=90,360 B`.
 - **Binário Nativo ESP-IDF v5.3.2 (`semg_esp32s3.bin`):** `240,512` bytes compilado com zero warnings.
-- **Hardware Físico (`/dev/ttyACM0`):** `PHYSICAL_BOARD_DISCONNECTED`.
+- **Hardware Físico (`/dev/ttyACM0`):** `PHYSICAL_ESP32S3_HIL`.

@@ -1,0 +1,50 @@
+{
+  "subject_id": "S1",
+  "num_channels": 2,
+  "num_features": 86,
+  "num_train_windows": 3510,
+  "num_test_windows": 2340,
+  "elapsed_sec": 9.28,
+  "enhanced_lda": {
+    "raw_top1_pct": 76.84,
+    "raw_macro_f1_pct": 76.77,
+    "soft_k5_pct": 78.63,
+    "soft_k9_pct": 80.21
+  },
+  "fp32_top1_pct": 74.79,
+  "fp32_macro_f1_pct": 74.45,
+  "int8_top1_pct": 74.19,
+  "int8_macro_f1_pct": 73.75,
+  "quant_drop_pct": 0.6,
+  "mv_k5_pct": 77.95,
+  "mv_k9_pct": 79.32,
+  "soft_k5_pct": 79.19,
+  "soft_k7_pct": 80.09,
+  "soft_k9_pct": 80.77,
+  "hardware": {
+    "total_params": 14358,
+    "total_macs": 14204,
+    "dsp_cycles": 11040.0,
+    "cls_cycles": 2556.7,
+    "cycles_est": 13596.7,
+    "latency_ms": 0.0567,
+    "energy_mj": 0.00841,
+    "flash_weights_kb": 14.47,
+    "sram_arena_kb": 3.01,
+    "irc": 13095.16,
+    "iee": 184495.2
+  },
+  "hardware_with_k5": {
+    "total_params": 14358,
+    "total_macs": 14204,
+    "dsp_cycles": 11040.0,
+    "cls_cycles": 2556.7,
+    "cycles_est": 13596.7,
+    "latency_ms": 0.0567,
+    "energy_mj": 0.00841,
+    "flash_weights_kb": 14.47,
+    "sram_arena_kb": 3.01,
+    "irc": 13978.08,
+    "iee": 196934.39
+  }
+}
