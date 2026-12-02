@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Datasets, Matriz de Gestos, Hardware &amp; Filtros | LIAA sEMG TinyML</title>
+  <meta name="description" content="Apresentação completa dos 4 datasets sEMG (101 sujeitos, 2 a 12 canais, 10 a 50 gestos), matriz de gestos por complexidade e canal, hardware de aquisição, filtros de pré/pós-processamento e glossário técnico.">
+  <link rel="stylesheet" href="css/style.css?v=20261124-1">
+  <link rel="stylesheet" href="css/site.css?v=20261129-2">
+  <script src="js/site.js?v=20261129-2" defer></script>
+  <link rel="stylesheet" href="css/reading.css?v=20261129-2">
+  <script src="js/reading.js?v=20261129-2" defer></script>
+</head>
+<body class="reading-page">
+  <a class="skip-link" href="#principal">Pular para o conteúdo</a>
+  <div id="topo" aria-hidden="true"></div>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span> LIAA <span class="brand-university">/ UNIPAMPA</span></a>
+      <nav aria-label="Páginas do projeto">
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="datasets.html" aria-current="page">Datasets</a>
+        <a href="metodologia.html">Metodologia</a>
+        <a href="evolucao.html">Evolução</a>
+        <a href="mapa.html" class="map-link">Mapa do site</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="principal" tabindex="-1">
+    <div class="reading-hero">
+      <div class="wrap">
+        <nav class="reading-breadcrumb" aria-label="Trilha de navegação">
+          <a href="index.html">Início</a><span aria-hidden="true">/</span><span aria-current="page">Datasets</span>
+        </nav>
+        <h1>Quatro bases, desafios diferentes.</h1>
+        <p>Sinais de 101 pessoas cobrem movimentos amplos do punho, gestos finos dos dedos e a variação de repertório após amputação transradial. Os eletrodos e o protocolo mudam a informação que chega ao modelo.</p>
+      </div>
+    </div>
+
+    <div class="wrap reading-layout">
+      <nav class="reading-toc" aria-label="Nesta página">
+        <details open>
+          <summary>Nesta página<span class="toc-current" aria-hidden="true"></span></summary>
+          <ul>
+            <li><a href="#visao-geral">Comparar as quatro bases</a></li>
+            <li><a href="#o-que-sugere">Canais, pessoas e gestos</a></li>
+            <li><a href="#matriz-gestos">Repertório de gestos</a></li>
+            <li><a href="#hardware-aquisicao">Aquisição e eletrodos</a></li>
+            <li><a href="#algoritmos-filtros">Tratamento do sinal</a></li>
+            <li><a href="#features-extraidas">Descritores do sinal</a></li>
+            <li><a href="#fichas-datasets">Fichas das bases</a></li>
+            <li><a href="#glossario-tecnico">Glossário</a></li>
+          </ul>
+        </details>
+      </nav>
+      <div class="reading-content">
+    <section id="visao-geral" class="content-section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">O que cada base oferece</h2>
+          <p class="section-lead">Ozdemir e Khushaba têm dez classes e poucos eletrodos. O NinaPro amplia o repertório e inclui gravações de pessoas com e sem amputação transradial.</p>
+        </div>
+        <dl class="dataset-summary">
+          <div><dt>Khushaba</dt><dd>10 pessoas · 2 canais</dd><dd>Dedos e pinças, a 4 kHz.</dd></div>
+          <div><dt>Ozdemir</dt><dd>40 pessoas · 4 canais</dd><dd>Dez gestos de mão e punho, a 2 kHz.</dd></div>
+          <div><dt>NinaPro DB2</dt><dd>40 pessoas · 12 canais</dd><dd>Até 50 classes de movimento, a 2 kHz.</dd></div>
+          <div><dt>NinaPro DB3</dt><dd>11 pessoas · 12 canais</dd><dd>39 a 50 classes por pessoa com amputação transradial, a 2 kHz.</dd></div>
+        </dl>
+        <details class="reading-panel">
+          <summary>Tabela de aquisição, janelas e protocolo de teste</summary>
+          <div class="reading-panel-content">
+
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Sujeitos, equipamento e protocolo por base">
+          <table class="treatment-table">
+            <caption>Sujeitos, equipamento e protocolo por base</caption>
+            <thead>
+              <tr>
+                <th scope="col">Característica</th>
+                <th scope="col">1. Khushaba et al.</th>
+                <th scope="col">2. Ozdemir et al.</th>
+                <th scope="col">3. NinaPro DB3</th>
+                <th scope="col">4. NinaPro DB2</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><a href="#hardware-aquisicao" class="tech-ref-link">Perfil dos Sujeitos</a></td>
+                <td><strong>10</strong> saudáveis (<code>S1–S10</code>)</td>
+                <td><strong>40</strong> saudáveis (<code>S1–S40</code>, 20–25 anos)</td>
+                <td><strong>11 amputados transradiais</strong> (<code>S1–S11</code>)</td>
+                <td><strong>40</strong> saudáveis (28H / 12M, 24–44 anos)</td>
+              </tr>
+              <tr>
+                <td><a href="#term-canais" class="tech-ref-link">Canais de Eletrodos (<code>C</code>)</a></td>
+                <td><strong>2</strong> <a href="#hardware-aquisicao" class="tech-ref-link">diferenciais</a></td>
+                <td><strong>4</strong> (reduzido até <strong>2</strong> e <strong>1</strong> ch)</td>
+                <td><strong>12</strong> <a href="#hardware-aquisicao" class="tech-ref-link">no coto residual</a></td>
+                <td><strong>12</strong> (<a href="#hardware-aquisicao" class="tech-ref-link">8 anel + 4 anatômicos</a>)</td>
+              </tr>
+              <tr>
+                <td><a href="#term-classes" class="tech-ref-link">Gestos / Classes (<code>K</code>)</a></td>
+                <td><strong>10</strong> (<a href="#matriz-khushaba" class="tech-ref-link">dedos e pinças</a>)</td>
+                <td><strong>10</strong> (<a href="#matriz-ozdemir" class="tech-ref-link">punho, preensão e repouso</a>)</td>
+                <td><strong>39 a 50</strong> (média <strong>48,4</strong> — <a href="#matriz-ninapro" class="tech-ref-link">ver matriz</a>)</td>
+                <td><strong>50</strong> (<a href="#matriz-ninapro" class="tech-ref-link">REST + E1 + E2 + E3</a>)</td>
+              </tr>
+              <tr>
+                <td><a href="#hardware-aquisicao" class="tech-ref-link">Hardware de Aquisição</a></td>
+                <td><a href="#hardware-aquisicao" class="tech-ref-link">Delsys Bagnoli 2-CH</a></td>
+                <td><a href="#hardware-aquisicao" class="tech-ref-link">Sistema Bipolar 4-CH</a></td>
+                <td><a href="#hardware-aquisicao" class="tech-ref-link">Delsys Trigno Wireless</a></td>
+                <td><a href="#hardware-aquisicao" class="tech-ref-link">Delsys Trigno + CyberGlove</a></td>
+              </tr>
+              <tr>
+                <td><a href="#term-fs" class="tech-ref-link">Amostragem (<code>F<sub>s</sub></code>)</a></td>
+                <td><strong>4.000 Hz</strong> (0,25 ms/am.)</td>
+                <td><strong>2.000 Hz</strong> (0,5 ms/am.)</td>
+                <td><strong>2.000 Hz</strong> (0,5 ms/am.)</td>
+                <td><strong>2.000 Hz</strong> (0,5 ms/am.)</td>
+              </tr>
+              <tr>
+                <td><a href="#term-adc" class="tech-ref-link">Faixa ADC (<code>V<sub>FS</sub></code>)</a></td>
+                <td><strong>&plusmn;5,0 mV</strong></td>
+                <td><strong>&plusmn;10,0 mV</strong></td>
+                <td><strong>&plusmn;5,0 mV</strong></td>
+                <td><strong>&plusmn;5,0 mV</strong></td>
+              </tr>
+              <tr>
+                <td><a href="#term-janela" class="tech-ref-link">Janela (<code>W</code>)</a> / <a href="#term-stride" class="tech-ref-link">Stride (<code>S</code>)</a></td>
+                <td><strong>100 ms</strong> (400 am.) / <strong>25 ms</strong> (100 am.)</td>
+                <td><strong>200 ms</strong> (400 am.) / <strong>50 ms</strong> (100 am.)</td>
+                <td><strong>200 ms</strong> (400 am.) / <strong>50 ms</strong> (100 am.)</td>
+                <td><strong>200 ms</strong> (400 am.) / <strong>50 ms</strong> (100 am.)</td>
+              </tr>
+              <tr>
+                <td><a href="#term-taxa-decisao" class="tech-ref-link">Decisões por Segundo</a></td>
+                <td><strong>40 Hz</strong> (a cada 25 ms)</td>
+                <td><strong>20 Hz</strong> (a cada 50 ms)</td>
+                <td><strong>20 Hz</strong> (a cada 50 ms)</td>
+                <td><strong>20 Hz</strong> (a cada 50 ms)</td>
+              </tr>
+              <tr>
+                <td><a href="#term-repeticoes" class="tech-ref-link">Repetições</a> &amp; <a href="#term-loto" class="tech-ref-link">Split LOTO</a></td>
+                <td>6 ensaios &times; 5s | [1,3,4,6] vs. [2,5]</td>
+                <td>5 ciclos (6s/4s) | [1,3,4] vs. [2,5]</td>
+                <td>6 reps (5s/3s) | [1,3,4,6] vs. [2,5]</td>
+                <td>6 reps (5s/3s) | [1,3,4,6] vs. [2,5]</td>
+              </tr>
+              <tr>
+                <td><a href="#term-janelas-teste" class="tech-ref-link">Janelas de Teste / Sujeito</a></td>
+                <td><strong>3.940</strong> (1.000 no ESP32)</td>
+                <td><strong>2.340</strong> (4.000 no ESP32)</td>
+                <td><strong>1.063</strong> no ESP32 físico</td>
+                <td><strong>~15.824</strong> (4.000 no ESP32)</td>
+              </tr>
+              <tr>
+                <td><a href="#features-extraidas" class="tech-ref-link">Features Extraídas</a></td>
+                <td><strong>10D</strong> (Hudgins 2 &times; 5)</td>
+                <td><strong>20D</strong> (4&times;5) | M14: <strong>86D</strong> (2CH) / <strong>180D</strong> (4CH)</td>
+                <td><strong>60D</strong> (Hudgins 12 &times; 5)</td>
+                <td><strong>60D</strong> (12&times;5) | M14: <strong>636D</strong></td>
+              </tr>
+              <tr>
+                <td><a href="#algoritmos-filtros" class="tech-ref-link">Filtro DSP (Pré / Pós)</a></td>
+                <td>Analógico 20–450 Hz (sem filtro SW)</td>
+                <td>Pré-filtrado 20–450 Hz + Notch 50 Hz</td>
+                <td><a href="#algoritmos-filtros" class="tech-ref-link">Butterworth 4ª ordem DF2T</a></td>
+                <td><a href="#algoritmos-filtros" class="tech-ref-link">Butterworth DF2T + Notch 50 Hz</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section id="o-que-sugere" class="content-section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Canais, pessoas e gestos</h2>
+          <p class="section-lead">O número de eletrodos muda quantas regiões do antebraço são observadas. A pessoa, a tarefa e o protocolo mudam o tipo de generalização que podemos avaliar.</p>
+        </div>
+
+        <div class="grid-2">
+          <article class="card">
+            <h3 class="card-title">Número de Canais (2, 4 e 12 eletrodos)</h3>
+            <p class="card-text">
+              <strong>Números observados:</strong> Khushaba usa <strong>2 canais</strong>; Ozdemir usa <strong>4 canais</strong> (reduzido até <strong>2 e 1 canal</strong>); NinaPro DB2/DB3 usam <strong>12 canais</strong> (<a href="#hardware-aquisicao" class="tech-ref-link">posicionamento anatômico detalhado</a>).
+            </p>
+            <div class="suggest-box">
+              <strong>O que sugere:</strong>
+              <ul class="card-list" style="margin-top:0.4rem; margin-bottom:0;">
+                <li><strong>Separação espacial:</strong> 12 eletrodos resolvem <em>crosstalk</em> entre músculos profundos/superficiais em 50 gestos; 2 canais comprimem os tendões e saturam classificadores lineares simples.</li>
+                <li><strong>Regra FoM (Canais vs. Precisão):</strong> No Ozdemir, manter <strong>4CH em <code>int8</code> (70,31%)</strong> supera reduzir para <strong>2CH em <code>float32</code> (59,87%)</strong> usando metade da banda de transmissão.</li>
+                <li><strong>Compensação em 2CH:</strong> Para próteses de 2 canais, o M14 expande para <a href="#features-extraidas" class="tech-ref-link">86 features multi-domínio</a> e atinge <strong>76,36%</strong> médios nos 40 sujeitos do Ozdemir 2CH.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="card">
+            <h3 class="card-title">Sujeitos (10, 40 e 11 amputados — Total 101)</h3>
+            <p class="card-text">
+              <strong>Números observados:</strong> 10 saudáveis (Khushaba), 40 saudáveis (Ozdemir), 40 saudáveis (NinaPro DB2) e <strong>11 amputados transradiais</strong> (NinaPro DB3).
+            </p>
+            <div class="suggest-box">
+              <strong>O que sugere:</strong>
+              <ul class="card-list" style="margin-top:0.4rem; margin-bottom:0;">
+                <li><strong>Variabilidade inter-sujeito (N=40):</strong> Populações de 40 pessoas revelam dispersão real (no Ozdemir 2CH M14, <code>S28</code> chega a <strong>84,10%</strong> e <code>S33</code> a <strong>62,35%</strong>).</li>
+                <li><strong>Realidade clínica (DB3):</strong> Em <a href="#hardware-aquisicao" class="tech-ref-link">cotos amputados</a>, atrofia e translocação muscular derrubam o Micro-LDA para <strong>33,68%</strong>, tornando redes não-lineares como CNN-1D (<strong>49,30%</strong>, <strong>+15,62 pp</strong>) essenciais.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="card">
+            <h3 class="card-title">Vocabulário de Gestos (10 vs. 50 classes)</h3>
+            <p class="card-text">
+              <strong>Números observados:</strong> 10 classes no Khushaba e no Ozdemir; 39–50 classes no DB3 e 50 classes no DB2 (<a href="#matriz-gestos" class="tech-ref-link">ver Matriz de Gestos</a>).
+            </p>
+            <div class="suggest-box">
+              <strong>O que sugere:</strong>
+              <ul class="card-list" style="margin-top:0.4rem; margin-bottom:0;">
+                <li><strong>10 gestos:</strong> Classes equilibradas e bem separadas; modelos leves (Micro-LDA) já atingem controle funcional (<strong>76,82%</strong> no Ozdemir 4CH).</li>
+                <li><strong>50 gestos:</strong> A chance aleatória cai de 10% para <strong>2%</strong> e há forte desbalanceamento pela classe <code>REST</code>, exigindo leitura conjunta de Top-1, Macro-F1 e Balanced Accuracy.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="card">
+            <h3 class="card-title">Amostragem (4 kHz vs. 2 kHz), ADC e Split LOTO</h3>
+            <p class="card-text">
+              <strong>Números observados:</strong> <a href="#term-fs" class="tech-ref-link">4.000 Hz</a> no Khushaba vs. <a href="#term-fs" class="tech-ref-link">2.000 Hz</a> nos demais; <a href="#term-adc" class="tech-ref-link">&plusmn;5 mV vs. &plusmn;10 mV</a>; <a href="#term-loto" class="tech-ref-link">split LOTO</a> por repetições inteiras.
+            </p>
+            <div class="suggest-box">
+              <strong>O que sugere:</strong>
+              <ul class="card-list" style="margin-top:0.4rem; margin-bottom:0;">
+                <li><strong>4 kHz vs. 2 kHz:</strong> 2 kHz já cobre a banda fisiológica (20–450 Hz) com metade da CPU; 4 kHz preserva transientes rápidos para a CNN-1D no Khushaba (<strong>+6,87 pp</strong>).</li>
+                <li><strong>Faixa ADC e <code>int16</code>:</strong> O passo de quantização em 16 bits (0,15–0,31 &mu;V) é menor que o ruído térmico biológico (2–10 &mu;V), garantindo perda <strong>&lt; 0,01 pp</strong>.</li>
+                <li><strong>LOTO sem vazamento:</strong> Evita a ilusão de acurácias &gt;95% geradas por divisão aleatória de janelas com 75% de sobreposição.</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="matriz-gestos" class="content-section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Quais gestos foram gravados</h2>
+          <p class="section-lead">Movimentos amplos do punho, pinças e preensões finas exigem níveis diferentes de separação entre os sinais musculares. Os nomes das classes também mudam de uma base para outra.</p>
+        </div>
+
+        <!-- Diagrama Visual: Posicionamento de Eletrodos e Matriz de Gestos -->
+        <div id="diagrama-eletrodos-gestos" class="card" style="margin-bottom:2rem; padding:1.1rem;">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom:0.85rem;">
+            <div>
+              <h3 class="card-title" style="margin:0;">Mapa Visual: Posicionamento dos Eletrodos &amp; Matriz de Gestos (4 Datasets)</h3>
+              <p class="card-text" style="margin:0.2rem 0 0; font-size:0.88rem;">
+                Ilustração anatômica comparativa de sensores (<code>Khushaba 2CH</code>, <code>Ozdemir 4CH/2CH</code>, <code>NinaPro DB2 12CH</code> e <code>NinaPro DB3 12CH Amputados</code>) e respectivos gestos.
+              </p>
+            </div>
+            <a href="assets/matriz_semg_eletrodos_gestos.svg" target="_blank" rel="noopener" class="top-nav-link" style="background:var(--color-primary); color:#fff; padding:0.5rem 0.9rem; white-space:nowrap;">Ver diagrama ampliado &#x2197;</a>
+          </div>
+          <a href="assets/matriz_semg_eletrodos_gestos.svg" target="_blank" rel="noopener"  style="display:block; border:1px solid var(--color-border); border-radius:8px; overflow:hidden; background:#f1f5f7;">
+            <img src="assets/matriz_semg_eletrodos_gestos.svg" alt="Mapa visual de posicionamento dos eletrodos e matriz de gestos dos 4 datasets sEMG: Khushaba, Ozdemir, NinaPro DB2 e NinaPro DB3" style="display:block; width:100%; height:auto;" loading="lazy" />
+          </a>
+        </div>
+
+        <!-- 3.1 Ozdemir -->
+        <details class="reading-panel">
+          <summary>Ozdemir · punho, mão e repouso</summary>
+          <div class="reading-panel-content">
+        <h3 id="matriz-ozdemir" class="subsection-heading">Matriz de Gestos — Ozdemir et al. (10 Classes: Punho, Mão e Repouso)</h3>
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Gestos do Ozdemir" style="margin-bottom:2rem;">
+          <table class="treatment-table">
+            <caption>Gestos do Ozdemir</caption>
+            <thead>
+              <tr>
+                <th scope="col">ID / Código</th>
+                <th scope="col">Gesto &amp; Descrição Motora</th>
+                <th scope="col">Complexidade</th>
+                <th scope="col">Canal(is) Representativos</th>
+                <th scope="col">Características (Features) Representativas</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>0 / X</code></td>
+                <td><strong>REST</strong> — Relaxamento muscular neutro</td>
+                <td><span class="complexity-badge comp-rest">Repouso Basal</span></td>
+                <td>Todos (<code>Ch 1–4</code> em 4CH; <code>Ch 1–2</code> em 2CH) com energia mínima</td>
+                <td><code>MAV</code>, <code>RMS</code> (nível basal de ruído &sigma;<sub>REST</sub>), <code>LOG_RMS</code> e <code>ZC</code>/<code>SSC</code> abaixo da banda morta (&epsilon; = 10 &mu;V)</td>
+              </tr>
+              <tr>
+                <td><code>1 / E</code></td>
+                <td><strong>EXTENSION</strong> — Extensão do punho para cima</td>
+                <td><span class="complexity-badge comp-low">Simples (Uniaxial)</span></td>
+                <td>Canais sobre <strong>Extensores do antebraço</strong> (ex.: <em>Extensor Carpi Radialis / Ulnaris</em>)</td>
+                <td><code>MAV</code>, <code>RMS</code> e <code>WL</code> elevados nos canais extensores; razão assimétrica <code>Log-RMS</code> (extensor &gt; flexor)</td>
+              </tr>
+              <tr>
+                <td><code>2 / F</code></td>
+                <td><strong>FLEXION</strong> — Flexão do punho para baixo</td>
+                <td><span class="complexity-badge comp-low">Simples (Uniaxial)</span></td>
+                <td>Canais sobre <strong>Flexores do antebraço</strong> (ex.: <em>Flexor Carpi Radialis / Ulnaris</em>)</td>
+                <td><code>MAV</code>, <code>RMS</code> e <code>WL</code> predominantes nos canais flexores; inversão da razão <code>Log-RMS</code> inter-canais</td>
+              </tr>
+              <tr>
+                <td><code>3 / U</code></td>
+                <td><strong>ULNAR DEVIATION</strong> — Desvio medial do punho</td>
+                <td><span class="complexity-badge comp-med">Média (Co-ativação)</span></td>
+                <td>Co-ativação simultânea de <strong>Flexor e Extensor Ulnar do Carpo</strong> (borda ulnar)</td>
+                <td>Sinergia inter-canais (correlação de Pearson + <code>Log-RMS</code> pareado), <code>AR1–AR4</code> e bandas PSD médias (60–200 Hz)</td>
+              </tr>
+              <tr>
+                <td><code>4 / R</code></td>
+                <td><strong>RADIAL DEVIATION</strong> — Desvio lateral do punho</td>
+                <td><span class="complexity-badge comp-med">Média (Co-ativação)</span></td>
+                <td>Co-ativação simultânea de <strong>Flexor e Extensor Radial do Carpo</strong> (borda radial)</td>
+                <td>Sinergia inter-canais (<code>Log-RMS</code> pareado), <code>MNF</code> e coeficientes cepstrais <code>EMGCC1..4</code></td>
+              </tr>
+              <tr>
+                <td><code>5 / G</code></td>
+                <td><strong>GRIP</strong> — Fechamento palmar / preensão</td>
+                <td><span class="complexity-badge comp-high">Alta (Multi-tendão)</span></td>
+                <td>Ativação intensa nos <strong>Flexores profundos/superficiais dos dedos</strong> + estabilizadores extensores</td>
+                <td><code>RMS</code>, <code>WL</code>, <code>DASDV</code>, <code>WAMP</code> altos em múltiplos canais + espectro amplo (<code>Wavelet Haar cD1–cD4</code>)</td>
+              </tr>
+              <tr>
+                <td><code>6 / B</code></td>
+                <td><strong>ABDUCTION</strong> — Abertura e separação dos dedos</td>
+                <td><span class="complexity-badge comp-high">Alta (Multi-tendão)</span></td>
+                <td><strong>Extensor Comum dos Dedos</strong> + músculos extensores/abdutores superficiais</td>
+                <td><code>ZC</code>, <code>SSC</code> e <code>HJORTH_MOB/COMP</code> (alta densidade de disparos), bandas PSD altas (120–320 Hz)</td>
+              </tr>
+              <tr>
+                <td><code>7 / D</code></td>
+                <td><strong>ADDUCTION</strong> — Fechamento e aproximação dos dedos</td>
+                <td><span class="complexity-badge comp-high">Alta (Fina / Baixa SNR)</span></td>
+                <td>Sinal atenuado em todos os canais superficiais (musculatura intrínseca distante dos eletrodos)</td>
+                <td><code>LOG_RMS</code>, <code>MFL</code> (dimensão fractal), <code>SKEW</code>/<code>LOG_KURT</code> e dinâmica em 4 sub-janelas de 50 ms</td>
+              </tr>
+              <tr>
+                <td><code>8 / S</code></td>
+                <td><strong>SUPINATION</strong> — Giro do antebraço (palma p/ cima)</td>
+                <td><span class="complexity-badge comp-med">Média (Rotacional)</span></td>
+                <td>Compartimento <strong>Supinador</strong> e porção proximal radial (<code>Ch 1–4</code> em gradiente espacial)</td>
+                <td><code>AR1..AR4</code>, <code>EMGCC1..4</code> e razão espacial <code>Log-RMS</code> entre canais radiais e ulnares</td>
+              </tr>
+              <tr>
+                <td><code>9 / P</code></td>
+                <td><strong>PRONATION</strong> — Giro do antebraço (palma p/ baixo)</td>
+                <td><span class="complexity-badge comp-med">Média (Rotacional)</span></td>
+                <td><strong>Pronador Redondo</strong> e flexores proximais (assinatura oposta à supinação)</td>
+                <td><code>AR1..AR4</code>, <code>FORM_FACTOR</code>, <code>CREST_FACTOR</code> e correlação inter-canais de Pearson</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 3.2 Khushaba -->
+          </div>
+        </details>
+        <details class="reading-panel">
+          <summary>Khushaba · dedos e pinças</summary>
+          <div class="reading-panel-content">
+        <h3 id="matriz-khushaba" class="subsection-heading">Matriz de Gestos — Khushaba et al. (10 Classes: Dedos Individuais &amp; Pinças com 2 Canais)</h3>
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Gestos do Khushaba" style="margin-bottom:2rem;">
+          <table class="treatment-table">
+            <caption>Gestos do Khushaba</caption>
+            <thead>
+              <tr>
+                <th scope="col">ID / Código</th>
+                <th scope="col">Gesto &amp; Descrição Motora</th>
+                <th scope="col">Complexidade</th>
+                <th scope="col">Canal(is) Representativos</th>
+                <th scope="col">Características (Features) Representativas</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>0 / HC-</code></td>
+                <td><strong>Hand Close</strong> — Fechamento completo da mão</td>
+                <td><span class="complexity-badge comp-med">Média (Global)</span></td>
+                <td>Ambos canais diferenciais (<code>Ch 1</code> e <code>Ch 2</code> no antebraço) com alta co-contração</td>
+                <td><code>MAV</code>, <code>RMS</code> e <code>WL</code> elevados nos 2 canais (10D Hudgins TD)</td>
+              </tr>
+              <tr>
+                <td><code>1–4 / I-I, L-L, M-M, R-R</code></td>
+                <td><strong>Dedos Individuais</strong> — Indicador (<code>I-I</code>), Mínimo (<code>L-L</code>), Médio (<code>M-M</code>) e Anelar (<code>R-R</code>)</td>
+                <td><span class="complexity-badge comp-high">Alta (Separação Fina)</span></td>
+                <td><code>Ch 1–2</code> captando feixes profundos sobrepostos do <em>Flexor Digitorum Superficialis/Profundus</em></td>
+                <td><code>ZC</code>, <code>SSC</code> e forma de onda temporal a <strong>4.000 Hz</strong> (capturada diretamente pelos filtros da CNN-1D)</td>
+              </tr>
+              <tr>
+                <td><code>5–9 / T-I, T-L, T-M, T-R, T-T</code></td>
+                <td><strong>Pinças Combinadas com Polegar</strong> — Polegar + Indicador (<code>T-I</code>), Mínimo (<code>T-L</code>), Médio (<code>T-M</code>), Anelar (<code>T-R</code>) e Polegar isolado (<code>T-T</code>)</td>
+                <td><span class="complexity-badge comp-very-high">Muito Alta (Co-contração Fina)</span></td>
+                <td><code>Ch 1–2</code> em forte sobreposição espacial (<em>crosstalk</em> entre tendões flexores adjacentes)</td>
+                <td><code>WL</code>, <code>ZC</code>, <code>SSC</code> e padrões morfológicos não-lineares de alta frequência (CNN-1D: <strong>77,38%</strong> vs. LDA: 70,51%)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 3.3 NinaPro DB2 & DB3 -->
+          </div>
+        </details>
+        <details class="reading-panel">
+          <summary>NinaPro DB2 e DB3 · 50 classes previstas</summary>
+          <div class="reading-panel-content">
+        <h3 id="matriz-ninapro" class="subsection-heading">Matriz de Gestos — NinaPro DB2 &amp; DB3 (50 Classes Canônicas em 4 Macro-Grupos)</h3>
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="Grupos de gestos do NinaPro">
+          <table class="treatment-table">
+            <caption>Grupos de gestos do NinaPro</caption>
+            <thead>
+              <tr>
+                <th scope="col">Macro-Grupo / Exercício</th>
+                <th scope="col">Rótulos &amp; Vocabulário de Gestos</th>
+                <th scope="col">Complexidade</th>
+                <th scope="col">Canal(is) Representativos (12CH)</th>
+                <th scope="col">Características (Features) Representativas</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Macro 0: Repouso</strong> (<code>REST</code>)</td>
+                <td>Classe <code>0</code> — Posição neutra intercalada entre todas as contrações</td>
+                <td><span class="complexity-badge comp-rest">Repouso Basal</span></td>
+                <td>Todos os <code>12 canais</code> (<code>Ch 1–12</code>) em linha de base</td>
+                <td><code>MAV</code>/<code>RMS</code> baixos vs. limiar &sigma;<sub>REST</sub>; usado como âncora no treinamento contrastivo (<em>SupCon</em> M13/M14)</td>
+              </tr>
+              <tr>
+                <td><strong>Macro 1: Exercício E1</strong> (17 classes)</td>
+                <td>Classes <code>1..17</code> — 8 movimentos individuais de dedos + 9 posturas básicas de punho</td>
+                <td><span class="complexity-badge comp-med">Média a Alta</span></td>
+                <td>Anel proximal (<code>Ch 1–8</code>) + <code>Ch 9 (FCR)</code> e <code>Ch 10 (ECR)</code></td>
+                <td><code>60D Hudgins TD</code> no M01/M11 (caminho rápido LDA); <code>AR1..4</code> + 5 bandas PSD no M14</td>
+              </tr>
+              <tr>
+                <td><strong>Macro 2: Exercício E2</strong> (23 classes)</td>
+                <td>Classes <code>18..40</code> — 15 preensões funcionais de objetos + 8 posturas finas dos dedos</td>
+                <td><span class="complexity-badge comp-very-high">Muito Alta (Especialista)</span></td>
+                <td>Todos os <code>12 canais</code> (<code>Ch 1–8</code> anel + <code>Ch 9–10</code> punho + <code>Ch 11–12</code> estabilização braquial)</td>
+                <td>Roteada para CNN especialista no M11; no M14 exige as <strong>132 sinergias inter-canais</strong> (66 Pearson + 66 <code>Log-RMS</code>) + Wavelet Haar</td>
+              </tr>
+              <tr>
+                <td><strong>Macro 3: Exercício E3</strong> (9 classes)</td>
+                <td>Classes <code>41..49</code> — 9 padrões dinâmicos e gradientes de força de preensão</td>
+                <td><span class="complexity-badge comp-very-high">Muito Alta (Dinâmica de Força)</span></td>
+                <td><code>Ch 1–8</code> (recrutamento progressivo) + <code>Ch 11 (Bíceps)</code> e <code>Ch 12 (Tríceps)</code></td>
+                <td>Diferenças pareadas de <code>Log-RMS</code> (invariantes à força global) + 8 dinâmicas de envelope em sub-janelas de 50 ms</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section id="hardware-aquisicao" class="content-section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Como o sinal foi captado</h2>
+          <p class="section-lead">O equipamento de cada estudo determinou o posicionamento dos eletrodos e a frequência de captura. No projeto, o ESP32-S3 recebeu gravações para reproduzir a entrada dos testes.</p>
+        </div>
+
+        <div class="dataset-card-stack">
+          <article class="card">
+            <h3 class="card-title">Hardware de Captação sEMG &amp; Alvo Embarcado</h3>
+            <dl class="dataset-specs">
+              <div>
+                <dt>Khushaba (2CH)</dt>
+                <dd><strong>Delsys Bagnoli 2-Channel</strong>: eletrodos diferenciais ativos de contato, amplificador de instrumentação com filtro passa-faixa analógico 20–450 Hz, CMRR &gt; 92 dB, faixa &plusmn;5,0 mV @ 4.000 Hz.</dd>
+              </div>
+              <div>
+                <dt>Ozdemir (4CH)</dt>
+                <dd><strong>Sistema sEMG 4-CH Bipolar/Diferencial</strong>: aquisição discreta em mV (&plusmn;10,0 mV @ 2.000 Hz), calibrado via <code>4CH_RAW+4CH_FILTERED_EMG.gtl</code>.</dd>
+              </div>
+              <div>
+                <dt>NinaPro DB2 &amp; DB3 (12CH)</dt>
+                <dd><strong>Delsys Trigno Wireless (12 canais)</strong>: sensores ativos sem fio (&plusmn;5,0 mV @ 2.000 Hz). No DB2, sincronizados com luva <em>CyberGlove</em> (22 sensores), inclinômetro bi-axial e célula de carga (6 canais).</dd>
+              </div>
+              <div>
+                <dt>Hardware Embarcado (ESP32-S3)</dt>
+                <dd><strong>ESP32-S3-WROOM-1</strong> (Xtensa Dual-Core LX7 @ 240 MHz, 512 KB SRAM, 8 MB Flash, 148,5 mW): Core 0 lê DMA/ADC <code>int16</code> + DSP; Core 1 executa inferência.</dd>
+              </div>
+            </dl>
+          </article>
+
+          <article class="card">
+            <h3 class="card-title">Condição de Extração dos Sinais</h3>
+            <dl class="dataset-specs">
+              <div>
+                <dt>Tipo de Contração</dt>
+                <dd>Contrações <strong>isométricas controladas</strong> guiadas por estímulo visual em tela (sem movimento balístico descontrolado).</dd>
+              </div>
+              <div>
+                <dt>Condição Clínica (Saudáveis)</dt>
+                <dd><strong>90 sujeitos saudáveis</strong> (Khushaba, Ozdemir, DB2) sem histórico neuromuscular; no Ozdemir, 20–25 anos; no DB2, 24–44 anos (34 destros, 6 canhotos).</dd>
+              </div>
+              <div>
+                <dt>Condição Clínica (Amputados)</dt>
+                <dd><strong>11 amputados transradiais</strong> (DB3): presença de atrofia do coto residual, translocação cirúrgica de tendões, menor área de contato e menor SNR (39–50 gestos executáveis).</dd>
+              </div>
+              <div>
+                <dt>Estado do Sinal na Base</dt>
+                <dd>Khushaba e NinaPro DB2/DB3 fornecidos em <strong>sinal bruto (raw)</strong>; Ozdemir fornecido com versões <strong>bruta e pré-filtrada</strong> (usamos <code>use_filtered=True</code>).</dd>
+              </div>
+            </dl>
+          </article>
+        </div>
+
+        <article class="card">
+          <header class="dataset-card-heading">
+            <h3 class="card-title">Posicionamento Anatômico dos Eletrodos por Dataset</h3>
+            <a href="#diagrama-eletrodos-gestos" class="tech-ref-link" style="font-size:0.88rem;">Ver esquema visual completo &uarr;</a>
+          </header>
+          <dl class="dataset-specs">
+            <div>
+              <dt>1. Khushaba (2 Canais)</dt>
+              <dd>2 eletrodos diferenciais posicionados sobre os compartimentos <strong>flexor e extensor do antebraço</strong> para captar movimentos de dedos e pinças.</dd>
+            </div>
+            <div>
+              <dt>2. Ozdemir (4 Canais)</dt>
+              <dd>4 pares bipolares distribuídos sobre os principais <strong>grupos musculares flexores e extensores do antebraço</strong> (reduzidos em ablação para 3, 2 e 1 canal).</dd>
+            </div>
+            <div>
+              <dt>3. NinaPro DB2 (12 Canais)</dt>
+              <dd><strong>Ch 1–8:</strong> anel equidistante ao redor do terço proximal do antebraço; <strong>Ch 9:</strong> Flexor Radial do Carpo (FCR); <strong>Ch 10:</strong> Extensor Radial Longo do Carpo (ECR); <strong>Ch 11–12:</strong> Bíceps e Tríceps Braquial.</dd>
+            </div>
+            <div>
+              <dt>4. NinaPro DB3 (12 Canais)</dt>
+              <dd>12 sensores posicionados ao redor e ao longo do <strong>coto residual transradial</strong>, adaptados ao comprimento anatômico remanescente de cada amputado.</dd>
+            </div>
+          </dl>
+        </article>
+      </div>
+    </section>
+
+    <section id="algoritmos-filtros" class="content-section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Do sinal gravado à janela</h2>
+          <p class="section-lead">A preparação sincroniza o gesto anotado com as amostras. O filtro atenua frequência indesejada e a classificação opera em janelas do fluxo.</p>
+        </div>
+
+        <div class="grid-3">
+          <!-- Aquisição e Alinhamento -->
+          <article class="card">
+            <h3 class="card-title">Algoritmos de Aquisição &amp; Alinhamento</h3>
+            <ul class="card-list">
+              <li><strong>Ingestão Read-Only em Memória:</strong> Leitura em streaming direto de arquivos <code>.zip</code> / <code>.mat</code> em RAM com auditoria SHA-256 (sem descompressão em disco).</li>
+              <li><strong>Motor <code>ProveOrQuarantineEngine</code>:</strong> Verifica alinhamento síncrono em <code>t = 0</code> e aplica política <code>anchor_start_truncate_tail</code> em divergências de cauda (ex.: 18 arquivos E3 do DB2, incluindo <code>S12_E3_A1.mat</code> com 272 amostras).</li>
+              <li><strong>Janelamento Puro de Contração:</strong> Fatiamento causal de janelas de 400 amostras exclusivamente dentro de trechos estáveis, sem cruzar fronteiras de transição.</li>
+              <li><strong>Streaming ESP32-S3:</strong> Ring-buffer contínuo via DMA/ADC em <code>int16</code> no Core 0.</li>
+            </ul>
+          </article>
+
+          <!-- Pré-processamento -->
+          <article class="card">
+            <h3 class="card-title">Filtros de Pré-Processamento</h3>
+            <ul class="card-list">
+              <li><strong>Estágio Analógico (Hardware):</strong> Passa-faixa <strong>20–450 Hz</strong> nativo no Delsys Bagnoli (Khushaba) e estágio analógico Trigno (NinaPro), removendo drift DC e ruído acima da banda muscular.</li>
+              <li><strong>Pré-Filtrado na Base (Ozdemir):</strong> Os autores forneceram sinal com passa-faixa <strong>20–450 Hz + Notch 50 Hz</strong>; o firmware não refiltra para evitar dupla atenuação de fase/magnitude.</li>
+              <li><strong>Biquad SOS DF2T (NinaPro DB2/DB3):</strong> Filtro digital causal <strong>Butterworth 4ª ordem (20–450 Hz)</strong> em Seções de Segunda Ordem (Forma Direta II Transposta) + <strong>Notch IIR 50 Hz</strong> no Core 0, eliminando artefatos de movimento (&lt;20 Hz) e rede elétrica (erro &lt; 3,51 &times; 10<sup>&minus;7</sup> mV vs. SciPy).</li>
+            </ul>
+          </article>
+
+          <!-- Pós-processamento -->
+          <article class="card">
+            <h3 class="card-title">Filtros de Pós-Processamento</h3>
+            <ul class="card-list">
+              <li><strong>Majority Voting (<code>Vote-K</code> Discreto):</strong> Buffer circular FIFO que retorna a classe modal das últimas <code>K</code> janelas consecutivas (usado em M01–M11), suprimindo oscilações espúrias de uma única janela.</li>
+              <li><strong>Soft Voting Causal (<code>int32 sum[K]</code>):</strong> Acumula os logits inteiros brutos das últimas <code>K</code> janelas antes do <code>argmax</code> (usado em M12–M14), preservando a margem de confiança.</li>
+              <li><strong>Impacto Quantitativo:</strong> No Ozdemir 2CH (M14, N=40), <em>Soft Voting</em> eleva a média de <strong>70,43%</strong> (K=1) para <strong>74,49%</strong> (K=5, 200 ms) e <strong>76,36%</strong> (K=9, 400 ms) sem custo adicional de treino.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="features-extraidas" class="content-section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Como resumimos cada janela</h2>
+          <p class="section-lead">O Micro-LDA usa cinco descritores por canal. O M14 acrescenta informação de frequência e relação entre eletrodos para explorar gestos que se parecem no tempo.</p>
+        </div>
+
+        <div class="dataset-card-stack">
+          <article class="card">
+            <header class="dataset-card-heading">
+              <h3 class="card-title">Conjunto A: Baseline Hudgins TD (5 features / canal)</h3>
+              <span class="badge badge-linear">10D (2CH) • 20D (4CH) • 60D (12CH)</span>
+            </header>
+            <p class="card-text">
+              Usado por <strong>M01 (Micro-LDA Q7)</strong> e <strong>M03–M05</strong> na placa, e por <strong>M11 (Hierárquico)</strong> nos testes exploratórios. Computado em aritmética inteira pura (Zero-FPU) em apenas <strong>5,9 &mu;s</strong> (Ozdemir 4CH) a <strong>13,0 &mu;s</strong> (NinaPro 12CH <code>int8</code>).
+            </p>
+            <dl class="dataset-specs">
+              <div>
+                <dt>1. MAV (Mean Absolute Value)</dt>
+                <dd>Amplitude média absoluta &rarr; indica intensidade da contração muscular.</dd>
+              </div>
+              <div>
+                <dt>2. RMS (Root Mean Square)</dt>
+                <dd>Raiz da média quadrática &rarr; proporcional à potência e força recrutada.</dd>
+              </div>
+              <div>
+                <dt>3. WL (Waveform Length)</dt>
+                <dd>Comprimento acumulado da onda &rarr; combina amplitude, duração e frequência.</dd>
+              </div>
+              <div>
+                <dt>4. ZC (Zero Crossings, &epsilon;=10 &mu;V)</dt>
+                <dd>Cruzamentos por zero com banda morta &rarr; estima frequência sem gastar FFT.</dd>
+              </div>
+              <div>
+                <dt>5. SSC (Slope Sign Changes, &epsilon;=10 &mu;V)</dt>
+                <dd>Inversões de inclinação &rarr; mede oscilações rápidas das unidades motoras.</dd>
+              </div>
+            </dl>
+          </article>
+
+          <article class="card">
+            <header class="dataset-card-heading">
+              <h3 class="card-title">Conjunto B: Extrator Multi-Domínio M14 (42 / canal + Sinergias)</h3>
+              <span class="badge badge-m14">86D (2CH) • 180D (4CH) • 636D (12CH)</span>
+            </header>
+            <p class="card-text">
+              Utilizado pelo modelo <strong>M14 (SupCon Residual MLP INT8)</strong>. Combina <strong>42 descritores por canal</strong> com matrizes de co-ativação espacial entre todos os pares de canais (<code>C(C&minus;1)/2</code> pares).
+            </p>
+            <dl class="dataset-specs">
+              <div>
+                <dt>TD Não-Linear &amp; Log (8/canal)</dt>
+                <dd>MAV, LOG_RMS, WL, MFL (fractal), DASDV, WAMP, Form Factor, Crest Factor.</dd>
+              </div>
+              <div>
+                <dt>Ordem Superior HOS &amp; Hjorth (6/canal)</dt>
+                <dd>ZC, SSC, Mobilidade e Complexidade de Hjorth, Assimetria (Skew), Log-Curtose.</dd>
+              </div>
+              <div>
+                <dt>Polos Auto-Regressivos (4/canal)</dt>
+                <dd><code>AR1..AR4</code> via Yule-Walker regularizado &rarr; modela a dinâmica temporal do sinal.</dd>
+              </div>
+              <div>
+                <dt>Espectral PSD &amp; Cepstros (11/canal)</dt>
+                <dd>5 bandas PSD (20–500 Hz), MNF, Entropia Espectral e 4 coeficientes cepstrais <code>EMGCC1..4</code>.</dd>
+              </div>
+              <div>
+                <dt>Wavelet Haar 4 Níveis (5/canal)</dt>
+                <dd>Log-energias <code>cD1..cD4</code> e <code>cA4</code> &rarr; captura transientes multi-resolução.</dd>
+              </div>
+              <div>
+                <dt>Dinâmica Sub-Janela (8/canal)</dt>
+                <dd>Log-MAV e Log-WL em 4 sub-janelas contíguas de 50 ms &rarr; evolução temporal interna.</dd>
+              </div>
+              <div>
+                <dt>Sinergias Inter-Canais (<code>C(C&minus;1)</code>)</dt>
+                <dd>Correlações de Pearson + diferenças pareadas de <code>Log-RMS</code>: <strong>2D</strong> (2CH), <strong>12D</strong> (4CH), <strong>132D</strong> (12CH).</dd>
+              </div>
+            </dl>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="fichas-datasets" class="content-section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Ficha técnica de cada base</h2>
+          <p class="section-lead">Consulte o sensor e o recorte de gestos de cada conjunto de gravações.</p>
+        </div>
+
+        <div class="dataset-card-stack">
+          <article class="dataset-card ds-khushaba">
+            <header class="dataset-card-heading">
+              <h3 class="card-title">Khushaba et al. (2CH Fingers)</h3>
+              <span class="badge badge-dl">2 Canais • 4.000 Hz</span>
+            </header>
+            <dl class="dataset-specs">
+              <div>
+                <dt>Sujeitos &amp; Canais</dt>
+                <dd>10 saudáveis (<code>S1–S10</code>) | 2 canais (<a href="#hardware-aquisicao" class="tech-ref-link">Delsys Bagnoli</a>)</dd>
+              </div>
+              <div>
+                <dt>Gestos</dt>
+                <dd>10 classes de dedos e pinças (<a href="#matriz-khushaba" class="tech-ref-link">ver Matriz</a>)</dd>
+              </div>
+              <div>
+                <dt>Features &amp; Filtro</dt>
+                <dd><a href="#features-extraidas" class="tech-ref-link">10D Hudgins TD</a> | <a href="#algoritmos-filtros" class="tech-ref-link">Analógico 20–450 Hz</a></dd>
+              </div>
+              <div>
+                <dt>Líder ESP32-S3 Físico</dt>
+                <dd><strong>M02 CNN-1D INT8</strong>: 77,38 &plusmn; 4,40% (LDA: 70,51%)</dd>
+              </div>
+            </dl>
+          </article>
+
+          <article class="dataset-card ds-ozdemir">
+            <header class="dataset-card-heading">
+              <h3 class="card-title">Ozdemir et al. (4CH &amp; 2CH Forearm)</h3>
+              <span class="badge badge-linear">4 Canais • 40 Sujeitos</span>
+            </header>
+            <dl class="dataset-specs">
+              <div>
+                <dt>Sujeitos &amp; Canais</dt>
+                <dd>40 saudáveis (<code>S1–S40</code>) | 4 canais (<a href="#hardware-aquisicao" class="tech-ref-link">Sistema Bipolar</a>)</dd>
+              </div>
+              <div>
+                <dt>Gestos</dt>
+                <dd>10 classes funcionais (<a href="#matriz-ozdemir" class="tech-ref-link">ver Matriz</a>)</dd>
+              </div>
+              <div>
+                <dt>Features &amp; Filtro</dt>
+                <dd><a href="#features-extraidas" class="tech-ref-link">20D TD / 86D–180D M14</a> | <a href="#algoritmos-filtros" class="tech-ref-link">Pré-filtrado 20–450 Hz</a></dd>
+              </div>
+              <div>
+                <dt>Líderes (Físico / 2CH)</dt>
+                <dd>Físico 4CH: <strong>M07 Cascata</strong> (77,87%) | 2CH N=40: <strong>M14</strong> (<strong>76,36%</strong>, pico 84,10%)</dd>
+              </div>
+            </dl>
+          </article>
+
+          <article class="dataset-card ds-db3">
+            <header class="dataset-card-heading">
+              <h3 class="card-title">NinaPro DB3 (Amputados Transradiais)</h3>
+              <span class="badge badge-warning">12 Canais • Clínico Real</span>
+            </header>
+            <dl class="dataset-specs">
+              <div>
+                <dt>Sujeitos &amp; Canais</dt>
+                <dd>11 amputados (<code>S1–S11</code>) | 12 canais no coto (<a href="#hardware-aquisicao" class="tech-ref-link">Delsys Trigno</a>)</dd>
+              </div>
+              <div>
+                <dt>Gestos</dt>
+                <dd>39 a 50 classes (média 48,4 — <a href="#matriz-ninapro" class="tech-ref-link">ver Matriz</a>)</dd>
+              </div>
+              <div>
+                <dt>Features &amp; Filtro</dt>
+                <dd><a href="#features-extraidas" class="tech-ref-link">60D Hudgins TD</a> | <a href="#algoritmos-filtros" class="tech-ref-link">Butterworth DF2T 20–450 Hz</a></dd>
+              </div>
+              <div>
+                <dt>Líder ESP32-S3 Físico</dt>
+                <dd><strong>M09 DTW+CNN</strong>: 49,47% | <strong>M02 CNN-1D</strong>: 49,30% (+15,62 pp vs. LDA)</dd>
+              </div>
+            </dl>
+          </article>
+
+          <article class="dataset-card ds-db2">
+            <header class="dataset-card-heading">
+              <h3 class="card-title">NinaPro DB2 (Padrão-Ouro 50 Classes)</h3>
+              <span class="badge badge-hybrid">12 Canais • 50 Gestos</span>
+            </header>
+            <dl class="dataset-specs">
+              <div>
+                <dt>Sujeitos &amp; Canais</dt>
+                <dd>40 saudáveis (<code>S1–S40</code>) | 12 canais (<a href="#hardware-aquisicao" class="tech-ref-link">8 anel + 4 anatômicos</a>)</dd>
+              </div>
+              <div>
+                <dt>Gestos</dt>
+                <dd>50 classes canônicas (<a href="#matriz-ninapro" class="tech-ref-link">ver Matriz E1/E2/E3</a>)</dd>
+              </div>
+              <div>
+                <dt>Features &amp; Filtro</dt>
+                <dd><a href="#features-extraidas" class="tech-ref-link">60D TD / 636D M14</a> | <a href="#algoritmos-filtros" class="tech-ref-link">Butterworth DF2T + Notch 50 Hz</a></dd>
+              </div>
+              <div>
+                <dt>Líderes (Físico / S4)</dt>
+                <dd>Físico N=40: <strong>M09</strong> (67,66%) | Simulado S4: <strong>M14</strong> (<strong>71,06%</strong> em K=9)</dd>
+              </div>
+            </dl>
+          </article>
+        </div>
+
+        <div class="card" style="margin-top:1.5rem; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem;">
+          <div>
+            <h4 class="card-title" style="margin:0 0 0.25rem;">Explorar os benchmarks completos e a validade estatística</h4>
+            <p class="card-text" style="margin:0;">Veja os 13 gráficos interativos, as tabelas por modelo/canal/quantização e a análise de ameaças à validade.</p>
+          </div>
+          <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+            <a href="benchmarks.html" class="top-nav-link" style="background:var(--color-primary); color:#fff; padding:0.6rem 1rem;">Ir para Benchmarks &amp; Tabelas &rarr;</a>
+            <a href="metodologia.html#guia-metricas-validade" class="top-nav-link" style="border:1px solid var(--color-border); padding:0.6rem 1rem;">Ver Métricas &amp; Validade &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="glossario-tecnico" class="content-section">
+      <div class="container">
+        <div class="section-header">
+          <h2 class="section-title">Glossário de dados</h2>
+          <p class="section-lead">Termos usados para descrever uma gravação e separar as repetições de treino e de teste.</p>
+        </div>
+        <details class="reading-panel">
+          <summary>Abrir definições de aquisição e validação</summary>
+          <div class="reading-panel-content">
+
+        <div class="glossary-grid">
+          <div class="glossary-term-card" id="term-canais">
+            <h4>Canais de Eletrodos (<code>C</code>)</h4>
+            <p>Número de pontos simultâneos de leitura elétrica na pele. Cada canal mede a diferença de tensão (em milivolts) entre dois polos sobre um músculo ou grupo muscular do antebraço.</p>
+          </div>
+
+          <div class="glossary-term-card" id="term-classes">
+            <h4>Gestos / Classes (<code>K</code>)</h4>
+            <p>Quantidade total de categorias distintas que o classificador precisa reconhecer (incluindo a classe neutra de repouso <code>REST</code> e os movimentos ativos de dedos, punho ou força).</p>
+          </div>
+
+          <div class="glossary-term-card" id="term-fs">
+            <h4>Frequência de Amostragem (<code>F<sub>s</sub></code>)</h4>
+            <p>Quantas vezes por segundo (em Hertz) o sinal elétrico contínuo é medido e convertido em número. A <code>2.000 Hz</code>, coleta-se 1 amostra a cada <code>0,5 ms</code>; a <code>4.000 Hz</code>, 1 a cada <code>0,25 ms</code>.</p>
+          </div>
+
+          <div class="glossary-term-card" id="term-adc">
+            <h4>Faixa ADC (<code>V<sub>FS</sub></code>) &amp; Quantização</h4>
+            <p>Tensão máxima (<em>Full-Scale Range</em>, ex.: <code>&plusmn;5 mV</code> ou <code>&plusmn;10 mV</code>) que o conversor Analógico-Digital suporta sem saturar. Define a resolução (passo LSB) quando o sinal é representado em <code>int16</code> ou <code>int8</code>.</p>
+          </div>
+
+          <div class="glossary-term-card" id="term-janela">
+            <h4>Janela (<code>W</code>)</h4>
+            <p>Bloco contínuo de amostras agrupadas para tomar uma decisão. Uma única amostra isolada não revela o gesto; por isso analisamos janelas de <code>400 amostras</code> (<code>200 ms</code> a 2 kHz ou <code>100 ms</code> a 4 kHz).</p>
+          </div>
+
+          <div class="glossary-term-card" id="term-stride">
+            <h4>Passo / Stride (<code>S</code>) &amp; Sobreposição</h4>
+            <p>Intervalo de avanço entre uma janela e a próxima. Com janela de <code>400</code> amostras e stride de <code>100</code> amostras (<code>50 ms</code> a 2 kHz), 300 amostras (<code>75%</code>) são reaproveitadas da janela anterior.</p>
+          </div>
+
+          <div class="glossary-term-card" id="term-taxa-decisao">
+            <h4>Decisões por Segundo (Taxa em Hz)</h4>
+            <p>Frequência com que a prótese recebe um novo comando predito. É o inverso do stride: um stride de <code>50 ms</code> gera <strong>20 decisões/s (20 Hz)</strong>; um stride de <code>25 ms</code> gera <strong>40 decisões/s (40 Hz)</strong>.</p>
+          </div>
+
+          <div class="glossary-term-card" id="term-repeticoes">
+            <h4>Repetições / Ciclos Experimentais</h4>
+            <p>Quantas vezes cada participante executou a sequência completa de todos os gestos durante a coleta (ex.: 5 ciclos no Ozdemir; 6 repetições no Khushaba e NinaPro), intercalando contração ativa e repouso.</p>
+          </div>
+
+          <div class="glossary-term-card" id="term-loto">
+            <h4>Split LOTO (<em>Leave-One-Trial-Out</em>)</h4>
+            <p>Protocolo de validação em que repetições inteiras são separadas entre treino e teste (ex.: <code>[1, 3, 4]</code> no treino vs. <code>[2, 5]</code> no teste). Impede que janelas vizinhas sobrepostas apareçam nos dois conjuntos (zero vazamento temporal).</p>
+          </div>
+
+          <div class="glossary-term-card" id="term-janelas-teste">
+            <h4>Janelas de Teste por Sujeito</h4>
+            <p>Total de janelas deslizantes geradas exclusivamente nas repetições de teste isoladas de cada participante (ex.: 2.340 no Ozdemir, ~15.824 no NinaPro DB2), além da fatia enviada para validação no chip físico.</p>
+          </div>
+
+          <div class="glossary-term-card">
+            <h4>Rótulos Refinados (<code>restimulus</code>)</h4>
+            <p>No NinaPro DB2/DB3, além do estímulo visual na tela (<code>stimulus</code>), os autores forneceram <code>restimulus</code> e <code>rerepetition</code> alinhados ao início real da contração muscular do usuário.</p>
+          </div>
+
+          <div class="glossary-term-card">
+            <h4>CMRR (<em>Common-Mode Rejection Ratio</em>)</h4>
+            <p>Capacidade do amplificador diferencial dos eletrodos (ex.: &gt; 92 dB no Delsys Bagnoli) de rejeitar ruído elétrico comum aos dois polos (como interferência de 50/60 Hz da rede elétrica) preservando apenas o sinal muscular.</p>
+          </div>
+        </div>
+          </div>
+        </details>
+      </div>
+    </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <p><strong>LIAA · UNIPAMPA</strong><br>Allisson Chervenski · ESP32-S3-WROOM-1</p>
+      <nav aria-label="Links de rodapé">
+        <a href="mapa.html">Mapa do site</a>
+        <a href="https://github.com/AllissonChervenski/liaa-allissonchervenski">GitHub ↗</a>
+        <a href="#topo">Voltar ao topo ↑</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

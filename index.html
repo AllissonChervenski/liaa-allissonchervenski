@@ -2,485 +2,237 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LIAA / UNIPAMPA | sEMG em TinyML no ESP32-S3 Físico</title>
-  <meta name="description" content="Um chip de US$ 3 reconhece 10 gestos por sEMG em 0,34 ms com 100% de paridade bit-exata no ESP32-S3 físico. 4 datasets, 101 sujeitos e 14 arquiteturas.">
-  <link rel="stylesheet" href="css/style.css?v=20261124-1">
-  <style>
-    .site-header { position: sticky; top: 0; z-index: 1000; }
-    .nav-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.72); opacity: 0; pointer-events: none; z-index: 1100; }
-    .nav-backdrop.open { opacity: 1; pointer-events: auto; }
-    .site-nav { position: fixed; top: 0; right: 0; width: min(390px, 88vw); height: 100vh; background: #0f172a; color: #f8fafc; z-index: 1200; transform: translateX(100%); visibility: hidden; overflow-y: auto; }
-    .site-nav.open { transform: translateX(0); visibility: visible; }
-    .site-nav .nav-menu { display: flex; flex-direction: column; list-style: none; }
-  </style>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
-  <script src="js/home.js?v=20261124-1" defer></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Do sinal muscular ao gesto | LIAA · UNIPAMPA</title>
+  <meta name="description" content="Reconhecimento de gestos por eletromiografia no ESP32-S3. Veja os resultados na placa e no emulador, a trajetória do projeto e a cobertura dos benchmarks.">
+  <link rel="stylesheet" href="css/site.css?v=20261129-2">
+  <script src="js/site.js?v=20261129-2" defer></script>
+  <link rel="stylesheet" href="css/landing.css?v=20261129-2">
 </head>
 <body>
-
-  <!-- ======================================================================
-       CABEÇALHO FIXO & NAVEGAÇÃO MULTI-PÁGINA
-       ====================================================================== -->
-  <header class="site-header">
-    <div class="container">
-      <div class="nav-wrapper">
-        <a href="index.html" class="site-brand">LIAA • UNIPAMPA <span>| Allisson Chervenski</span></a>
-        <div class="top-nav-links" aria-label="Páginas do projeto">
-          <a href="index.html" class="top-nav-link active">Início</a>
-          <a href="benchmarks.html" class="top-nav-link">Benchmarks &amp; Tabelas</a>
-          <a href="metodologia.html" class="top-nav-link">Metodologia &amp; Validade</a>
-          <a href="evolucao.html" class="top-nav-link">Evolução &amp; Vídeos</a>
-          <a href="https://github.com/AllissonChervenski/liaa-allissonchervenski" target="_blank" rel="noopener" class="top-nav-link top-nav-ext">GitHub &#x2197;</a>
-        </div>
-        <button
-          id="navToggle"
-          class="nav-toggle"
-          type="button"
-          aria-controls="siteNav"
-          aria-expanded="false"
-          aria-label="Abrir menu de navegação"
-        >
-          <svg class="nav-icon-bars" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-            <line x1="3" y1="6" x2="21" y2="6"></line>
-            <line x1="3" y1="12" x2="21" y2="12"></line>
-            <line x1="3" y1="18" x2="21" y2="18"></line>
-          </svg>
-          <svg class="nav-icon-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-          <span class="nav-toggle-label">Menu</span>
-        </button>
-      </div>
+  <a class="skip-link" href="#principal">Pular para o conteúdo</a>
+  <div id="topo" aria-hidden="true"></div>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="index.html" aria-current="page"><span class="brand-mark" aria-hidden="true"></span> LIAA <span class="brand-university">/ UNIPAMPA</span></a>
+      <nav aria-label="Páginas do projeto">
+        <a href="benchmarks.html">Benchmarks</a>
+        <a href="datasets.html">Datasets</a>
+        <a href="metodologia.html">Metodologia</a>
+        <a href="evolucao.html">Evolução</a>
+        <a href="mapa.html" class="map-link">Mapa do site</a>
+      </nav>
     </div>
   </header>
 
-  <div id="navBackdrop" class="nav-backdrop" aria-hidden="true"></div>
-
-  <nav id="siteNav" class="site-nav" aria-label="Navegação principal" aria-hidden="true">
-    <div class="nav-drawer-header">
-      <span class="nav-summary-title">Navegação do Projeto</span>
-      <button id="navClose" class="nav-drawer-close" type="button" aria-label="Fechar menu">&times;</button>
-    </div>
-    <ul class="nav-menu">
-      <li class="nav-group-label">Páginas</li>
-      <li><a href="index.html" class="nav-link nav-link-current">Início (Resumo Executivo)</a></li>
-      <li><a href="benchmarks.html" class="nav-link">Benchmarks, Gráficos &amp; 19 Tabelas</a></li>
-      <li><a href="metodologia.html" class="nav-link">Metodologia, Métricas &amp; Validade</a></li>
-      <li><a href="evolucao.html" class="nav-link">Passo a Passo, Linha do Tempo &amp; Vídeos</a></li>
-      <li class="nav-group-label" style="margin-top:0.75rem;">Nesta Página</li>
-      <li><a href="#video-topo" class="nav-link nav-link-sub">Vídeo de Resumo</a></li>
-      <li><a href="#pivos" class="nav-link nav-link-sub">Pivôs &amp; Ganho em Um Gráfico</a></li>
-      <li><a href="#exemplo-io" class="nav-link nav-link-sub">Exemplo Real: Sinal &rarr; Predição</a></li>
-      <li><a href="#combinado-entregue" class="nav-link nav-link-sub">O Combinado e o Entregue</a></li>
-      <li><a href="#autocritica" class="nav-link nav-link-sub">Descobertas &amp; Autocrítica</a></li>
-      <li><a href="https://github.com/AllissonChervenski/liaa-allissonchervenski" target="_blank" rel="noopener" class="nav-link nav-link-external">GitHub do Projeto &#x2197;</a></li>
-    </ul>
-  </nav>
-
-  <!-- ======================================================================
-       CAPA ENXUTA: FRASE-SÍNTESE, VÍDEO NO TOPO, 3 NÚMEROS E DIAGRAMA
-       ====================================================================== -->
-  <section class="hero-section hero-lean" id="topo">
-    <div class="container">
-      <span class="hero-tag">LIAA • UNIPAMPA &bull; TinyML para Próteses Mioelétricas</span>
-      <h1 class="hero-title hero-synthesis">
-        Um chip de US$ 3 reconhece 10 gestos por sEMG em 0,34&nbsp;ms &mdash; com 100% de paridade bit-exata no silício real.
-      </h1>
-      <p class="hero-subtitle">
-        Estudo experimental de decodificação neuromuscular embarcada no <strong>ESP32-S3-WROOM-1</strong> físico: 14 arquiteturas, 4 datasets (incluindo amputados transradiais) e 101 sujeitos sob protocolo causal sem vazamento de dados.
-      </p>
-
-      <!-- VÍDEO PRINCIPAL NO TOPO (LOGO APÓS A FRASE-SÍNTESE) -->
-      <div class="hero-video-card" id="video-topo">
-        <div class="hero-video-header">
-          <div>
-            <span class="video-role-badge video-role-resumo">Vídeo de Resumo</span>
-            <span class="video-duration-tag">2 min 58 s &bull; Full HD 1080p</span>
-          </div>
-          <a href="evolucao.html#videos" class="hero-video-alt-link">Ver também a retrospectiva do semestre &rarr;</a>
-        </div>
-        <div class="video-player-wrap">
-          <video class="project-video" controls preload="metadata" playsinline poster="assets/videos/resumo_poster.jpg">
-            <source src="assets/videos/resumo_projeto.mp4" type="video/mp4" />
-            Seu navegador não suporta reprodução de vídeo HTML5.
-          </video>
-        </div>
-      </div>
-
-      <!-- TRÊS NÚMEROS-CHAVE -->
-      <div class="hero-three-numbers" aria-label="Três resultados principais">
-        <div class="big-stat-card">
-          <div class="big-stat-value">0,34 ms</div>
-          <div class="big-stat-label">Latência medida no ESP32-S3</div>
-          <p class="big-stat-note">Micro-LDA Q7 em 4 canais (0,68% do orçamento de 50 ms; 22&times; mais rápido que a CNN-1D).</p>
-        </div>
-        <div class="big-stat-card">
-          <div class="big-stat-value">100.630</div>
-          <div class="big-stat-label">Inferências físicas (100% paridade)</div>
-          <p class="big-stat-note">10 modelos C99 &times; 101 sujeitos em 4 datasets no silício real, sem um único bit divergente do PC.</p>
-        </div>
-        <div class="big-stat-card">
-          <div class="big-stat-value">76,8% / 71,1%</div>
-          <div class="big-stat-label">Acurácia em 10 e 50 gestos</div>
-          <p class="big-stat-note">76,82% médios no Ozdemir 4CH no chip físico (Micro-LDA) e 71,06% no NinaPro 50 classes (M14).</p>
-        </div>
-      </div>
-
-      <!-- DIAGRAMA DO SINAL AO GESTO -->
-      <div class="pipeline-diagram-card" aria-label="Diagrama do sinal sEMG ao gesto da prótese">
-        <div class="pipeline-diagram-title">Do sinal muscular ao gesto da prótese (pipeline causal em tempo real)</div>
-        <div class="pipeline-svg-wrap">
-          <svg viewBox="0 0 960 155" width="100%" role="img" aria-label="Fluxo: Eletrodos sEMG -> ADC int16 2 kHz -> Filtro Causal e Janela 200 ms -> ESP32-S3 Core 1 -> Gesto da Prótese">
-            <defs>
-              <marker id="arrowHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
-              </marker>
-            </defs>
-            <!-- Passo 1 -->
-            <rect x="8" y="18" width="166" height="118" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.5"/>
-            <text x="91" y="44" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">1. SINAL sEMG</text>
-            <path d="M26 84 L38 84 L45 64 L52 102 L60 56 L68 106 L76 70 L84 96 L92 60 L100 100 L108 74 L116 92 L124 68 L132 95 L140 84 L154 84" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            <text x="91" y="124" text-anchor="middle" font-size="11" fill="#475569">2 a 12 canais no antebraço</text>
-            <line x1="174" y1="77" x2="198" y2="77" stroke="#64748b" stroke-width="2" marker-end="url(#arrowHead)"/>
-
-            <!-- Passo 2 -->
-            <rect x="202" y="18" width="166" height="118" rx="10" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.5"/>
-            <text x="285" y="44" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">2. ADC int16</text>
-            <text x="285" y="76" text-anchor="middle" font-size="19" font-weight="800" fill="#0f172a">2.000 Hz</text>
-            <text x="285" y="98" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0d9488">&minus;50% banda, 0% perda</text>
-            <text x="285" y="124" text-anchor="middle" font-size="11" fill="#475569">DMA Ping-Pong (Core 0)</text>
-            <line x1="368" y1="77" x2="392" y2="77" stroke="#64748b" stroke-width="2" marker-end="url(#arrowHead)"/>
-
-            <!-- Passo 3 -->
-            <rect x="396" y="18" width="168" height="118" rx="10" fill="#faf5ff" stroke="#d8b4fe" stroke-width="1.5"/>
-            <text x="480" y="44" text-anchor="middle" font-size="12" font-weight="700" fill="#7e22ce">3. JANELA CAUSAL</text>
-            <text x="480" y="76" text-anchor="middle" font-size="19" font-weight="800" fill="#0f172a">200 ms</text>
-            <text x="480" y="98" text-anchor="middle" font-size="11.5" font-weight="600" fill="#7c3aed">400 amostras &bull; passo 50 ms</text>
-            <text x="480" y="124" text-anchor="middle" font-size="11" fill="#475569">Butterworth 20&ndash;450 Hz</text>
-            <line x1="564" y1="77" x2="588" y2="77" stroke="#64748b" stroke-width="2" marker-end="url(#arrowHead)"/>
-
-            <!-- Passo 4 -->
-            <rect x="592" y="18" width="174" height="118" rx="10" fill="#fff7ed" stroke="#fdba74" stroke-width="1.5"/>
-            <text x="679" y="44" text-anchor="middle" font-size="12" font-weight="700" fill="#c2410c">4. ESP32-S3 (CORE 1)</text>
-            <text x="679" y="76" text-anchor="middle" font-size="19" font-weight="800" fill="#0f172a">0,34 ms</text>
-            <text x="679" y="98" text-anchor="middle" font-size="11.5" font-weight="600" fill="#ea580c">Zero-FPU &bull; 6,6 KB SRAM</text>
-            <text x="679" y="124" text-anchor="middle" font-size="11" fill="#475569">99,3% tempo livre (Sleep)</text>
-            <line x1="766" y1="77" x2="790" y2="77" stroke="#64748b" stroke-width="2" marker-end="url(#arrowHead)"/>
-
-            <!-- Passo 5 -->
-            <rect x="794" y="18" width="158" height="118" rx="10" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.5"/>
-            <text x="873" y="44" text-anchor="middle" font-size="12" font-weight="700" fill="#047857">5. GESTO DECODIFICADO</text>
-            <text x="873" y="76" text-anchor="middle" font-size="18" font-weight="800" fill="#0f172a">10 &ndash; 50 classes</text>
-            <text x="873" y="98" text-anchor="middle" font-size="11.5" font-weight="600" fill="#059669">Voto causal (K = 3 ou 5)</text>
-            <text x="873" y="124" text-anchor="middle" font-size="11" fill="#475569">Comando &le; 200 ms</text>
-          </svg>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <main>
-    <!-- ====================================================================
-         1. LINHA DO TEMPO VISUAL DOS PIVÔS + GANHO EM UM GRÁFICO SÓ
-         ==================================================================== -->
-    <section id="pivos" class="content-section">
-      <div class="container">
-        <div class="section-header">
-          <span class="badge badge-info" style="margin-bottom:0.4rem;">Evolução Arquitetural Orientada por Dados</span>
-          <h2 class="section-title">Os 4 Pivôs do Projeto e o Ganho de Cada Um</h2>
-          <p class="section-lead">
-            O trabalho nasceu com uma <strong>CNN-1D</strong> pura no ESP32 e evoluiu em três pivôs sucessivos guiados pelos dados &mdash; reduzindo latência em 22&times;, eliminando o colapso em 8 bits e elevando a acurácia em 50 gestos para 71,1%.
-          </p>
-        </div>
-
-        <div class="pivot-timeline">
-          <article class="pivot-card pivot-cnn">
-            <span class="pivot-step">Origem &bull; Set</span>
-            <h3>CNN-1D INT8 (M02)</h3>
-            <p class="pivot-metric">66,6% DB2 &bull; 7,55&ndash;14,15 ms</p>
-            <p class="pivot-desc">Provou viabilidade no silício físico, mas gastou 22&times; mais energia e colapsou para <strong>9,9%</strong> sob entrada <code>int8</code>.</p>
-          </article>
-
-          <article class="pivot-card pivot-lda">
-            <span class="pivot-step">Pivô 1 &bull; Out</span>
-            <h3>Micro-LDA Q7 (M01)</h3>
-            <p class="pivot-metric">0,34 ms (4CH) &bull; 76,8% Ozdemir</p>
-            <p class="pivot-desc">Ponto fixo Zero-FPU (6,6 KB SRAM): superou a CNN-1D em 4 canais, resistiu a <code>int8</code> (53,1%) e liderou IRC/IEE.</p>
-          </article>
-
-          <article class="pivot-card pivot-m11">
-            <span class="pivot-step">Pivô 2 &bull; Nov</span>
-            <h3>Hierárquico (M11)</h3>
-            <p class="pivot-metric">58,2% DB2 &bull; 3,6&times; mais rápido</p>
-            <p class="pivot-desc">Taxonomia motora <em>Coarse-to-Fine</em> com <em>Fast Path</em>: quase igualou a CNN em 50 gestos sem colapsar em <code>int8</code> (51,7%).</p>
-          </article>
-
-          <article class="pivot-card pivot-m14">
-            <span class="pivot-step">Pivô 3 &bull; Nov</span>
-            <h3>Multi-Domínio (M14)</h3>
-            <p class="pivot-metric">68,6% (K=5) / 71,1% (K=9)</p>
-            <p class="pivot-desc">636 features + <em>SupCon</em> + <em>Soft Voting</em> causal: +10 pp sobre a CNN-1D com só 7,6 KB SRAM e 63,1% mesmo em <code>int8</code>.</p>
-          </article>
-        </div>
-
-        <div class="chart-card" style="margin-top:1.5rem;">
-          <div class="chart-header">
-            <h3 class="chart-title">Ganho de Cada Pivô no NinaPro DB2 (50 Classes, 12 Canais): Precisão Normal vs. 8 bits e Custo de CPU</h3>
-            <p class="chart-desc">
-              Barras: acurácia Top-1 LOTO (<code>float32/int16</code> vs. <code>int8</code>, eixo esquerdo). Linha: tempo de inferência CCOUNT no ESP32-S3 (ms, eixo direito).
-            </p>
-          </div>
-          <div class="chart-container" style="height:340px;">
-            <canvas id="chartPivotsGain"></canvas>
-          </div>
-          <p class="section-footnote">
-            Nota metodológica: <strong>M01</strong> e <strong>M02</strong> foram medidos também no chip físico nos 101 sujeitos (0,18&ndash;1,05 ms e 5,90&ndash;14,15 ms); <strong>M11</strong> e <strong>M14</strong> estão em validação C99/QEMU. <a href="benchmarks.html">Explorar os 13 gráficos e as 19+ tabelas completas &rarr;</a>
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- ====================================================================
-         2. EXEMPLO CONCRETO DE ENTRADA E SAÍDA (SINAL REAL -> ESP32-S3)
-         ==================================================================== -->
-    <section id="exemplo-io" class="content-section">
-      <div class="container">
-        <div class="section-header">
-          <span class="badge badge-success" style="margin-bottom:0.4rem;">Amostra Real do Dataset Ozdemir S1 (Repetição de Teste 2)</span>
-          <h2 class="section-title">Exemplo Concreto: Do Sinal sEMG de 200&nbsp;ms à Predição do ESP32-S3</h2>
-          <p class="section-lead">
-            Veja um trecho real de <strong>4 canais a 2.000 Hz (400 amostras = 200 ms)</strong> quantizado em <code>int16</code>, as features extraídas e a saída medida no ESP32-S3 físico. Alterne o gesto para observar a assinatura muscular mudar entre os eletrodos.
-          </p>
-        </div>
-
-        <div class="io-demo-card">
-          <div class="io-toolbar">
-            <span class="toggle-group-label">Escolher gesto real (Sujeito S1):</span>
-            <div class="toggle-group" role="group" aria-label="Selecionar gesto sEMG real">
-              <button type="button" class="toggle-pill active" data-io-gesture="extension">Extensão de Punho</button>
-              <button type="button" class="toggle-pill" data-io-gesture="flexion">Flexão de Punho</button>
-              <button type="button" class="toggle-pill" data-io-gesture="grip">Fechamento (Grip)</button>
+  <main id="principal" tabindex="-1">
+    <section class="hero" aria-labelledby="titulo">
+      <div class="wrap">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <p class="eyebrow"><span></span> sEMG · TinyML · ESP32-S3</p>
+            <h1 id="titulo">Do sinal muscular <em>ao gesto.</em></h1>
+            <p class="intro">Quanta informação uma prótese pode extrair de poucos eletrodos? Testamos como um microcontrolador reconhece gestos da mão a partir dos sinais elétricos do antebraço.</p>
+            <div class="actions">
+              <a class="button" href="#resultados">Ver os resultados <span aria-hidden="true">↓</span></a>
+              <a class="quiet-link" href="#pivos">Entender as decisões <span aria-hidden="true">↗</span></a>
             </div>
           </div>
 
-          <div class="io-demo-grid">
-            <!-- ENTRADA: SINAL REAL -->
-            <div class="io-input-panel">
-              <div class="io-panel-label">Entrada &bull; Janela sEMG de 200 ms (4 canais &times; 400 amostras, int16)</div>
-              <div class="io-chart-wrap">
-                <canvas id="chartSemgExample"></canvas>
+          <figure class="hero-chart" aria-labelledby="hero-chart-title">
+            <figcaption>
+              <p class="eyebrow"><span></span> ESP32-S3 físico</p>
+              <h2 id="hero-chart-title">Qual modelo acertou mais?</h2>
+              <p class="muted">Acurácia média por janela, com calibração por participante</p>
+            </figcaption>
+            <div class="legend"><span><i class="key lda" aria-hidden="true"></i> Micro-LDA Q7</span><span><i class="key cnn" aria-hidden="true"></i> CNN-1D INT8</span></div>
+            <div class="bar-groups">
+              <div class="bar-group">
+                <strong>Ozdemir <small>4 canais · N=40</small></strong>
+                <div class="bar-row lda" style="--value: 76.82%"><span class="visually-hidden">Micro-LDA</span><i aria-hidden="true"></i><b>76,82%</b></div>
+                <div class="bar-row cnn" style="--value: 75.39%"><span class="visually-hidden">CNN-1D</span><i aria-hidden="true"></i><b>75,39%</b></div>
               </div>
-              <p id="ioSignalNote" class="io-caption">
-                Recorte real em 150,5&ndash;150,7 s da repetição de teste 2 (S1): forte recrutamento nos canais CH1 e CH2 (extensores do antebraço).
-              </p>
+              <div class="bar-group">
+                <strong>Khushaba <small>2 canais · N=10</small></strong>
+                <div class="bar-row lda" style="--value: 70.51%"><span class="visually-hidden">Micro-LDA</span><i aria-hidden="true"></i><b>70,51%</b></div>
+                <div class="bar-row cnn" style="--value: 77.38%"><span class="visually-hidden">CNN-1D</span><i aria-hidden="true"></i><b>77,38%</b></div>
+              </div>
+              <div class="bar-group">
+                <strong>NinaPro DB2 <small>12 canais · N=40</small></strong>
+                <div class="bar-row lda" style="--value: 54.54%"><span class="visually-hidden">Micro-LDA</span><i aria-hidden="true"></i><b>54,54%</b></div>
+                <div class="bar-row cnn" style="--value: 66.55%"><span class="visually-hidden">CNN-1D</span><i aria-hidden="true"></i><b>66,55%</b></div>
+              </div>
+              <div class="bar-group">
+                <strong>NinaPro DB3 <small>12 canais · N=11</small></strong>
+                <div class="bar-row lda" style="--value: 33.68%"><span class="visually-hidden">Micro-LDA</span><i aria-hidden="true"></i><b>33,68%</b></div>
+                <div class="bar-row cnn" style="--value: 49.30%"><span class="visually-hidden">CNN-1D</span><i aria-hidden="true"></i><b>49,30%</b></div>
+              </div>
             </div>
+            <div class="bar-axis" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+            <a class="chart-link" href="benchmarks.html#benchmark-fisico">Comparar latência, energia, memória, IRC e IEE <span aria-hidden="true">↗</span></a>
+          </figure>
+        </div>
 
-            <!-- SAÍDA: FEATURES + PREDIÇÃO DO ESP32-S3 -->
-            <div class="io-output-panel">
-              <div class="io-panel-label">Saída no ESP32-S3-WROOM-1 Físico (Core 1 @ 240 MHz)</div>
+        <dl class="hero-stats">
+          <div><dt>Participantes em 4 bases</dt><dd>101</dd></div>
+          <div><dt>Modelos testados na placa</dt><dd>10</dd></div>
+          <div><dt>Inferências físicas com 100% de paridade</dt><dd>100.630</dd></div>
+          <div><dt>Latência média do Micro-LDA no Ozdemir</dt><dd>0,34 <small>ms</small></dd></div>
+        </dl>
+      </div>
+    </section>
 
-              <div class="io-prediction-box">
-                <span class="io-pred-kicker">Gesto classificado (Micro-LDA Q7)</span>
-                <strong id="ioPredLabel" class="io-pred-value">Extensão de Punho</strong>
-                <span id="ioPredConfidence" class="io-pred-sub">F1 medido no chip físico (S1): 99,1% (115/117 janelas corretas)</span>
-              </div>
+    <nav class="section-nav" aria-label="Nesta página">
+      <div class="wrap"><a href="#resultados">Resultados</a><a href="#pivos">Trajetória</a><a href="#combinado-entregue">Metas</a><a href="#cobertura">Cobertura</a><a href="#autocritica">Limites</a></div>
+    </nav>
 
-              <div class="io-metrics-mini">
-                <div class="io-mini-item">
-                  <span>Latência Core 1</span>
-                  <strong>0,33 ms (329 &mu;s)</strong>
-                </div>
-                <div class="io-mini-item">
-                  <span>Uso do stride (50 ms)</span>
-                  <strong>0,66% da CPU</strong>
-                </div>
-                <div class="io-mini-item">
-                  <span>Energia / janela</span>
-                  <strong>0,049 mJ</strong>
-                </div>
-                <div class="io-mini-item">
-                  <span>Paridade PC = Chip</span>
-                  <strong>100% bit-exata</strong>
-                </div>
-              </div>
+    <section id="resultados" class="section wrap">
+      <div class="section-heading">
+        <p class="eyebrow">Resultados</p>
+        <h2>Mais acertos têm um custo.</h2>
+        <p>No Ozdemir, o Micro-LDA acertou um pouco mais que a CNN e processou cada janela em cerca de 1/22 do tempo. No NinaPro DB2, a CNN ganhou <strong>12,01 pontos percentuais</strong> de acurácia, com mais tempo de processamento.</p>
+      </div>
 
-              <div class="io-features-block">
-                <div class="io-features-title">Descritores de Hudgins extraídos desta janela (400 amostras)</div>
-                <table class="io-features-table">
-                  <thead>
-                    <tr>
-                      <th>Canal</th>
-                      <th>MAV (mV)</th>
-                      <th>RMS (mV)</th>
-                      <th>WL</th>
-                      <th>ZC</th>
-                    </tr>
-                  </thead>
-                  <tbody id="ioFeaturesBody">
-                    <tr><td>CH1</td><td>0,086</td><td>0,122</td><td>16,00</td><td>54</td></tr>
-                    <tr><td>CH2</td><td>0,094</td><td>0,129</td><td>20,91</td><td>72</td></tr>
-                    <tr><td>CH3</td><td>0,036</td><td>0,048</td><td>6,77</td><td>40</td></tr>
-                    <tr><td>CH4</td><td>0,007</td><td>0,010</td><td>1,34</td><td>7</td></tr>
-                  </tbody>
-                </table>
-              </div>
+      <div class="result-grid">
+        <figure class="panel latency-chart">
+          <figcaption>
+            <h3>O tempo medido na placa</h3>
+            <p>Latência média no núcleo de inferência do ESP32-S3, em milissegundos. Comparação M01/M02 na mesma base.</p>
+          </figcaption>
+          <div class="legend"><span><i class="key lda" aria-hidden="true"></i> Micro-LDA Q7</span><span><i class="key cnn" aria-hidden="true"></i> CNN-1D INT8</span></div>
+          <div class="bar-groups">
+            <div class="bar-group"><strong>Ozdemir</strong>
+              <div class="bar-row lda" style="--value: 2.27%"><span class="visually-hidden">Micro-LDA</span><i aria-hidden="true"></i><b>0,34</b></div>
+              <div class="bar-row cnn" style="--value: 50.33%"><span class="visually-hidden">CNN-1D</span><i aria-hidden="true"></i><b>7,55</b></div>
+            </div>
+            <div class="bar-group"><strong>Khushaba</strong>
+              <div class="bar-row lda" style="--value: 1.19%"><span class="visually-hidden">Micro-LDA</span><i aria-hidden="true"></i><b>0,18</b></div>
+              <div class="bar-row cnn" style="--value: 39.34%"><span class="visually-hidden">CNN-1D</span><i aria-hidden="true"></i><b>5,90</b></div>
+            </div>
+            <div class="bar-group"><strong>NinaPro DB2</strong>
+              <div class="bar-row lda" style="--value: 7.01%"><span class="visually-hidden">Micro-LDA</span><i aria-hidden="true"></i><b>1,05</b></div>
+              <div class="bar-row cnn" style="--value: 94.32%"><span class="visually-hidden">CNN-1D</span><i aria-hidden="true"></i><b>14,15</b></div>
+            </div>
+            <div class="bar-group"><strong>NinaPro DB3</strong>
+              <div class="bar-row lda" style="--value: 7.00%"><span class="visually-hidden">Micro-LDA</span><i aria-hidden="true"></i><b>1,05</b></div>
+              <div class="bar-row cnn" style="--value: 94.23%"><span class="visually-hidden">CNN-1D</span><i aria-hidden="true"></i><b>14,13</b></div>
             </div>
           </div>
-        </div>
-      </div>
-    </section>
+          <div class="bar-axis" aria-hidden="true"><span>0 ms</span><span>7,5</span><span>15 ms</span></div>
+        </figure>
 
-    <!-- ====================================================================
-         3. QUADRO "O COMBINADO E O ENTREGUE"
-         ==================================================================== -->
-    <section id="combinado-entregue" class="content-section">
-      <div class="container">
-        <div class="section-header">
-          <span class="badge badge-neutral" style="margin-bottom:0.4rem;">Rastreabilidade Completa da Disciplina</span>
-          <h2 class="section-title">O Combinado e o Entregue</h2>
-          <p class="section-lead">
-            Comparação direta entre os compromissos firmados na proposta e nas entregas semanais e onde cada evidência verificável está publicada.
-          </p>
-        </div>
-
-        <div class="table-wrapper">
-          <table class="delivered-table">
-            <thead>
-              <tr>
-                <th>Combinado na Proposta / Aulas</th>
-                <th>Status</th>
-                <th>O Que Foi Entregue</th>
-                <th>Onde Conferir</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>Embarcar classificador sEMG no ESP32</strong><br><small>Metas de 08/09: &le; 15 ms, &lt; 64 KB SRAM, &lt; 0,5 mJ</small></td>
-                <td><span class="badge badge-success">Entregue</span></td>
-                <td>Micro-LDA Q7 (<strong>0,18&ndash;1,05 ms</strong>, 3,5&ndash;22,2 KB SRAM, 0,03&ndash;0,16 mJ) e CNN-1D INT8 (<strong>5,90&ndash;14,15 ms</strong>, 8,1&ndash;26,8 KB SRAM) rodando no ESP32-S3 físico.</td>
-                <td><a href="benchmarks.html#benchmark-fisico">Benchmark Físico &rarr;</a></td>
-              </tr>
-              <tr>
-                <td><strong>Pipeline causal host-first sem vazamento</strong><br><small>Ajuste de 06/10: filtro causal, splits LOTO e TDD</small></td>
-                <td><span class="badge badge-success">Entregue</span></td>
-                <td>Butterworth 4ª ordem DF2T causal, auditoria <code>PROVE-OR-QUARANTINE</code> (18 gravações corrigidas), splits LOTO, controle negativo e 361 testes automatizados.</td>
-                <td><a href="metodologia.html#abordagens">Metodologia &amp; DSP &rarr;</a></td>
-              </tr>
-              <tr>
-                <td><strong>Comparar datasets e avaliar precisão numérica</strong><br><small>Combinado em 13/10 e 20/10: <code>float32</code> vs. <code>int16/int8</code></small></td>
-                <td><span class="badge badge-success">Entregue</span></td>
-                <td>4 datasets (101 sujeitos, incluindo amputados DB3) e 550 cenários provando a <em>Lei da Invariância em 16 bits</em> (&minus;50% banda, &lt; 0,01% perda).</td>
-                <td><a href="benchmarks.html#tabelas-hierarquia">19+ Tabelas &rarr;</a></td>
-              </tr>
-              <tr>
-                <td><strong>Redução de canais e definição de hardware</strong><br><small>Combinado em 20/10 e 03/11</small></td>
-                <td><span class="badge badge-success">Entregue</span></td>
-                <td>4 canais em <code>int8</code> (70,3%) superam 2 canais em <code>float32</code> (59,9%) com metade da banda; hardware redefinido para 4 canais em <code>int16</code>.</td>
-                <td><a href="metodologia.html#insights">6 Insights &rarr;</a></td>
-              </tr>
-              <tr>
-                <td><strong>Primeiro teste físico no ESP32 (&gt; 70% acurácia)</strong><br><small>Combinado em 03/11 para validação na placa</small></td>
-                <td><span class="badge badge-success">Superado</span></td>
-                <td><strong>100.630 inferências físicas</strong> (10 modelos &times; 101 sujeitos) + 187.200 em estresse contínuo, atingindo <strong>76,8%&ndash;77,9%</strong> no Ozdemir 4CH com 100% paridade bit-exata.</td>
-                <td><a href="benchmarks.html#dashboard">Gráficos &amp; Latências &rarr;</a></td>
-              </tr>
-              <tr>
-                <td><strong>Consumo elétrico físico, M14 no chip e teste ao vivo</strong><br><small>Ameaças à validade &amp; próximo ciclo (mestrado)</small></td>
-                <td><span class="badge badge-warning">Próxima Etapa</span></td>
-                <td>Consumo atual é analítico (<code>148,5 mW &times; t</code>), M14 está em C99 simulado e a bancada atual usa replay HIL via USB-Serial sem eletrodos/atuadores ao vivo.</td>
-                <td><a href="metodologia.html#guia-metricas-validade">Ameaças à Validade &rarr;</a></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- ====================================================================
-         4. DESCOBERTAS PRINCIPAIS & AUTOCRÍTICA HONESTA (RESUMO)
-         ==================================================================== -->
-    <section id="autocritica" class="content-section">
-      <div class="container">
-        <div class="grid-2">
-          <article class="value-card">
-            <span class="badge badge-success" style="margin-bottom:0.45rem;">O Que os Dados Provaram</span>
-            <h2 class="card-title" style="margin-top:0;">Três Regras Práticas para Próteses em TinyML</h2>
-            <ul class="card-list">
-              <li><strong>Use <code>int16</code> sem medo:</strong> o ruído térmico dos eletrodos (2&ndash;10 &mu;V) encobre o passo de 16 bits, cortando 50% de banda e RAM com perda &lt; 0,01%.</li>
-              <li><strong>Prefira mais eletrodos a mais bits:</strong> 4 canais em 8 bits vencem 2 canais em 32 bits por +10,4 pp usando metade da banda.</li>
-              <li><strong>Recalibre por usuário em RAM (<code>SEW1</code>):</strong> pesos fixos de um sujeito caem para 42% em outros; carregar pesos em &lt; 0,2 s eleva a média física para 76,8%.</li>
-            </ul>
+        <div class="result-notes">
+          <article class="panel dark-panel">
+            <p class="eyebrow">QEMU · FreeRTOS</p>
+            <h3>4.000 janelas em fluxo contínuo</h3>
+            <p>Quatro cenários em Ozdemir e NinaPro DB2, com zero estouros de prazo, zero filas cheias e 100% de concordância com a referência.</p>
+            <dl class="emulation-metrics" aria-label="Faixa de latência média no núcleo de inferência do QEMU">
+              <div><dt>Micro-LDA Q7</dt><dd>8,58–28,34 <small>µs</small></dd></div>
+              <div><dt>CNN-1D INT8</dt><dd>157,34–239,89 <small>µs</small></dd></div>
+            </dl>
+            <p>Esses tempos vêm do emulador. As latências da placa foram medidas em um ensaio separado.</p>
+            <a href="benchmarks.html#relatorio-latencias">Ver comparação QEMU × placa <span aria-hidden="true">↗</span></a>
           </article>
-
-          <article class="weakness-card">
-            <span class="badge badge-danger" style="margin-bottom:0.45rem;">Autocrítica &amp; Limites</span>
-            <h2 class="card-title" style="margin-top:0;">O Que Ainda Falta Provar</h2>
-            <ul class="card-list">
-              <li><strong>Bancada HIL, não uso online:</strong> o chip recebeu gravações via USB-Serial, sem eletrodos na pele, suor, fadiga ou ruído de servos.</li>
-              <li><strong>Energia estimada, não medida:</strong> os valores em mJ vêm da potência de datasheet (148,5 mW) e ainda exigem medição com PPK2/INA219.</li>
-              <li><strong>M14 ainda fora do silício físico:</strong> o recorde de 71,1% (K=9) ultrapassa 300 ms e precisa ser validado no chip com K=5 (68,6%).</li>
-              <li><strong>Amputados (DB3) seguem desafiadores:</strong> 49,3% em 50 gestos mostra que a prótese real precisa focar em 6&ndash;10 gestos essenciais.</li>
-            </ul>
+          <article class="panel takeaway">
+            <h3>Os híbridos ampliaram as opções</h3>
+            <p>Entre M01–M10, a cascata M07 liderou no Ozdemir (<strong>77,87%</strong> em <strong>3,31 ms</strong>). O híbrido M09 liderou no DB2 (<strong>67,66%</strong>) e no DB3 (<strong>49,47%</strong>). No Khushaba, a CNN liderou com <strong>77,38%</strong>.</p>
+            <a href="benchmarks.html#chartPhysical10Models">Ver os dez modelos na placa <span aria-hidden="true">↗</span></a>
           </article>
         </div>
       </div>
+      <p class="figure-note">A acurácia Top-1 é a proporção de janelas em que a primeira predição acertou o gesto. A média vem das repetições reservadas para teste por pessoa (LOTO). Na placa, as janelas de replay verificaram as predições da referência e mediram a latência. <a href="metodologia.html#guia-metricas-validade">Fórmulas, índices e validade</a></p>
     </section>
 
-    <!-- ====================================================================
-         5. EXPLORE O MATERIAL COMPLETO (PÁGINAS INTERNAS)
-         ==================================================================== -->
-    <section id="explorar" class="content-section">
-      <div class="container">
-        <div class="section-header">
-          <h2 class="section-title">Explore os Dados e a Documentação Completa</h2>
-          <p class="section-lead">
-            As 19+ tabelas de benchmarks, todos os 13 gráficos expandíveis, o guia das 16 métricas e a cronologia detalhada foram organizados em páginas dedicadas.
-          </p>
+    <section id="pivos" class="section journey">
+      <div class="wrap">
+        <div class="section-heading">
+          <p class="eyebrow">Trajetória</p>
+          <h2>Como chegamos à placa.</h2>
         </div>
+        <ol class="steps">
+          <li><div><h3>Definir o que a prótese precisa reconhecer</h3><p>Selecionamos bases com 10 a 50 gestos e de 2 a 12 canais, incluindo 11 participantes com amputação transradial. Reservamos repetições completas para o teste de cada pessoa.</p><a href="datasets.html#visao-geral">Dados e gestos ↗</a></div></li>
+          <li><div><h3>Tratar o sinal como um fluxo</h3><p>Adotamos filtros causais, que usam apenas o sinal já recebido. Cada janela reúne 400 amostras e avança 100 amostras por decisão. Isso dá janelas de 200 ms com passo de 50 ms nas bases de 2 kHz e de 100 ms com passo de 25 ms em Khushaba, a 4 kHz.</p><a href="metodologia.html#filtros-dsp">Filtros e fórmulas ↗</a></div></li>
+          <li><div><h3>Reduzir bytes antes de descartar eletrodos</h3><p>Com LDA, o sinal em 16 bits usou metade dos bytes por amostra, com cerca de 0,01 ponto percentual de diferença frente a 32 bits nos canais originais de Ozdemir e DB2. No Ozdemir, reduzir de quatro para dois canais em float32 custou 17,63 pontos. Isso orientou a escolha de quatro canais em int16.</p><a href="metodologia.html#insights">Quantização e canais ↗</a></div></li>
+          <li><div><h3>Comparar a CNN com alternativas leves</h3><p>Testamos um classificador linear, alinhamento temporal (DTW) e híbridos para explorar velocidade, precisão e tolerância a mudanças no ritmo dos gestos. M11–M14 investigaram hierarquia, convolução 2D e descritores mais ricos.</p><a href="evolucao.html#pivos-tecnicos">Pivôs e arquiteturas ↗</a></div></li>
+          <li><div><h3>Emular o fluxo e medir no ESP32-S3</h3><p>O chip tem dois núcleos, o que permite isolar o processamento do sinal da classificação. Validamos essa divisão no QEMU. Na placa, carregamos pesos por participante e reproduzimos gravações para conferir previsões e medir o tempo.</p><a href="evolucao.html#exemplo-io">Do sinal à predição ↗</a></div></li>
+          <li><div><h3>Explorar o que dois canais conseguem entregar</h3><p>No Ozdemir 2CH (40 participantes), o M14 simulado passou de 70,43% por janela para 74,49% com cinco janelas e 76,36% com nove. A votação usa mais histórico e pode atrasar o reconhecimento de mudanças de gesto.</p><a href="benchmarks.html#cobertura-matriz">Ver alcance dos experimentos ↗</a></div></li>
+          <li><div><h3>Fechar o laço ao vivo com a prótese sem fio</h3><p>Capturamos 2 canais ao vivo com eletrodos secos Sichiray no ADC1 (GPIO3 e GPIO8 a 2 kHz) com filtro Notch causal (60/120/180 Hz), Micro-LDA Q7 calibrado (97,18% LOTO em Repouso, Fechar e Abrir), suavização Vote-5 (200 ms) e envio via ESP-NOW para o ESP32-C3 acionando 5 servos no PCA9685.</p><a href="evolucao.html#cronologia">Ver integração ao vivo ↗</a></div></li>
+        </ol>
+      </div>
+    </section>
 
-        <div class="grid-3 portal-grid">
-          <a href="benchmarks.html" class="portal-card">
-            <span class="badge badge-info">Dados &amp; Gráficos</span>
-            <h3>Benchmarks &amp; 19 Tabelas</h3>
-            <p>Comparativo físico (101 sujeitos), fronteira de Pareto, 13 gráficos interativos e hierarquia Modelos &gt; Canais &gt; Quantização.</p>
-            <span class="portal-cta">Abrir benchmarks &rarr;</span>
-          </a>
+    <section id="combinado-entregue" class="section wrap">
+      <div class="section-heading">
+        <p class="eyebrow">Metas e resultados</p>
+        <h2>O que a bancada confirmou.</h2>
+      </div>
+      <div class="goal-grid">
+        <article class="panel"><h3>Acertar mais de 70%</h3><p class="goal-number">77,87%</p><p>A cascata M07 atingiu essa média no Ozdemir 4CH, com 40 participantes. Gestos e populações diferentes trouxeram resultados distintos.</p></article>
+        <article class="panel"><h3>Processar em até 15 ms</h3><p class="goal-number">0,18–14,15 <small>ms</small></p><p>Faixa das médias de Micro-LDA e CNN-1D nas quatro bases. Entre os outros modelos, o DTW clássico chegou a 49,96 ms no DB2.</p></article>
+        <article class="panel"><h3>Caber em 64 KB de SRAM</h3><p class="goal-number">26,8 <small>KB</small></p><p>Maior estimativa do uso de SRAM entre Micro-LDA e CNN-1D. A meta de energia foi 0,5 mJ por janela. O cálculo indica que o Micro-LDA fica abaixo desse valor e a CNN acima.</p></article>
+      </div>
+      <p class="figure-note"><a href="evolucao.html#combinado-entregue">Ver metas, entregas e evidências do semestre</a></p>
+    </section>
 
-          <a href="metodologia.html" class="portal-card">
-            <span class="badge badge-linear">Rigor Científico</span>
-            <h3>Metodologia, Métricas &amp; Validade</h3>
-            <p>Hardware, 4 datasets, filtros DSP, glossário, análise causal, fórmulas de IRC/IEE e todas as ameaças à validade.</p>
-            <span class="portal-cta">Abrir metodologia &rarr;</span>
-          </a>
+    <section id="cobertura" class="coverage section">
+      <div class="wrap">
+        <div class="section-heading">
+          <p class="eyebrow">Cobertura dos benchmarks</p>
+          <h2>A matriz geral ainda está aberta.</h2>
+          <p>Uma matriz completa exige todos os modelos em todas as variantes das bases, com 100% dos participantes em cada combinação. A rodada física com os canais originais cobriu o recorte abaixo.</p>
+        </div>
+        <ul class="population" aria-label="Participantes testados na placa com M01–M10, por base">
+          <li><span>Ozdemir · 4 canais</span><strong>40/40</strong></li>
+          <li><span>Khushaba · 2 canais</span><strong>10/10</strong></li>
+          <li><span>NinaPro DB2 · 12 canais</span><strong>40/40</strong></li>
+          <li><span>NinaPro DB3 · 12 canais</span><strong>11/11</strong></li>
+        </ul>
+        <div class="coverage-notes">
+          <p><strong>Varreduras populacionais já feitas.</strong> LDA em Ozdemir (4, 3, 2 e 1 canais) e DB2 (12, 10, 8, 6, 4, 2 e 1), cada combinação em cinco precisões no computador. M14 em Ozdemir 2CH, em simulação.</p>
+          <p><strong>O que falta.</strong> Estender as varreduras de canais e precisão aos demais modelos e bases. Completar as populações de M11–M14, executar esse grupo na placa e ampliar o recorte do emulador.</p>
+        </div>
+        <a class="button" href="benchmarks.html#cobertura-matriz">Abrir matriz por base e modelo <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
 
-          <a href="evolucao.html" class="portal-card">
-            <span class="badge badge-success">Processo &amp; Vídeos</span>
-            <h3>Passo a Passo, Semestre &amp; Vídeos</h3>
-            <p>Protocolo reproduzível em 8 etapas, linha do tempo das 18 semanas, código C99 causal e vídeos de resumo e retrospectiva.</p>
-            <span class="portal-cta">Abrir evolução &rarr;</span>
-          </a>
+    <section id="autocritica" class="section wrap">
+      <div class="section-heading">
+        <p class="eyebrow">Limites</p>
+        <h2>O que ainda falta medir.</h2>
+      </div>
+      <div class="limit-grid">
+        <article><h3>Uso ao vivo</h3><p>A bancada usou gravações via USB e o protótipo ao vivo integrou 2 canais Sichiray (ADC1 a 2 kHz), ESP-NOW e prótese ESP32-C3 + PCA9685. Ainda faltam ensaios sistemáticos de fadiga muscular, deslocamento de sensores e latência ponta-a-ponta com carga mecânica.</p></article>
+        <article><h3>Energia física</h3><p>Os valores em mJ foram estimados multiplicando 148,5 mW pelo tempo de processamento. A confirmação depende de medir corrente e tensão durante a execução.</p></article>
+        <article><h3>Generalização</h3><p>O treino por usuário precedeu a avaliação em repetições separadas. Com pesos fixos de S1, o Micro-LDA obteve 42,10% no ensaio populacional Ozdemir. No DB3, o melhor dos dez modelos ficou em 49,47%.</p></article>
+      </div>
+      <p class="figure-note"><a href="evolucao.html#limitacoes">Ver limitações e próximos passos em Evolução</a></p>
+    </section>
+
+    <section id="explorar" class="library section">
+      <div class="wrap">
+        <div class="section-heading">
+          <p class="eyebrow">Documentação</p>
+          <h2>Explore o projeto em detalhe.</h2>
+        </div>
+        <div class="library-grid">
+          <a href="benchmarks.html"><h3>Benchmarks <span aria-hidden="true">↗</span></h3><p>Gráficos, tabelas por modelo, latências e matrizes de confusão.</p></a>
+          <a href="datasets.html"><h3>Datasets <span aria-hidden="true">↗</span></h3><p>Sujeitos, gestos, eletrodos, aquisição e descritores do sinal.</p></a>
+          <a href="metodologia.html"><h3>Metodologia <span aria-hidden="true">↗</span></h3><p>Hardware, modelos, filtros, fórmulas, métricas e validade.</p></a>
+          <a id="video-topo" href="evolucao.html#videos"><h3>Evolução e vídeos <span aria-hidden="true">↗</span></h3><p>Cronologia, passo a passo, demonstração interativa e apresentações.</p></a>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- ======================================================================
-       RODAPÉ
-       ====================================================================== -->
   <footer class="site-footer">
-    <div class="container footer-content">
-      <div>
-        <p><strong>LIAA &mdash; Laboratório de Inteligência Artificial Aplicada • UNIPAMPA</strong></p>
-        <p>ESP32-S3-WROOM-1 • C99 / ESP-IDF v5.3.2 • SDD + TDD (361 testes) • Autor: Allisson Chervenski</p>
-      </div>
-      <ul class="footer-links">
-        <li><a href="benchmarks.html">Benchmarks</a></li>
-        <li><a href="metodologia.html">Metodologia</a></li>
-        <li><a href="evolucao.html">Evolução &amp; Vídeos</a></li>
-        <li><a href="https://github.com/AllissonChervenski/liaa-allissonchervenski" target="_blank" rel="noopener">GitHub &#x2197;</a></li>
-      </ul>
+    <div class="wrap footer-inner">
+      <p><strong>LIAA · UNIPAMPA</strong><br>Allisson Chervenski · ESP32-S3-WROOM-1</p>
+      <nav aria-label="Links de rodapé">
+        <a href="mapa.html">Mapa do site</a>
+        <a id="exemplo-io" href="evolucao.html#exemplo-io">Exemplo de sinal</a>
+        <a href="https://github.com/AllissonChervenski/liaa-allissonchervenski">GitHub ↗</a>
+        <a href="#topo">Voltar ao topo ↑</a>
+      </nav>
     </div>
   </footer>
 </body>

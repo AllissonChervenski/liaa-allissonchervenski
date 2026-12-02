@@ -1,0 +1,103 @@
+:root {
+  color-scheme: light;
+  --ink: #152522;
+  --paper: #f8f7f2;
+  --muted: #50635e;
+  --line: #d5ded7;
+  --night: #102822;
+  --night-deep: #0b201b;
+  --night-line: #39544a;
+  --night-muted: #b5c9c0;
+  --mint: #a9f294;
+  --green: #225e49;
+  --clay: #ffc28a;
+  --serif: Georgia, Cambria, "Times New Roman", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --masthead-height: 75px;
+}
+
+html { scroll-padding-top: var(--masthead-height); }
+
+.wrap { width: min(1160px, 100% - 80px); margin-inline: auto; }
+
+.visually-hidden, .skip-link:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link:focus {
+  position: absolute;
+  z-index: 11;
+  top: 0.8rem;
+  left: 0.8rem;
+  padding: 0.5rem 1rem;
+  background: var(--mint);
+  color: var(--night-deep);
+}
+
+.masthead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  color: white;
+  background: var(--night-deep);
+  border-bottom: 1px solid var(--night-line);
+}
+
+.masthead-inner, .footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  min-height: 74px;
+}
+
+.brand { display: inline-flex; align-items: center; gap: 0.6rem; font-weight: 800; letter-spacing: 0.06em; }
+.brand-university { color: var(--night-muted); font-size: 0.8rem; }
+.brand-mark {
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 1px solid var(--mint);
+  border-radius: 50%;
+  background: linear-gradient(135deg, transparent 46%, var(--mint) 46% 54%, transparent 54%);
+}
+
+.masthead nav, .footer-inner nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem clamp(0.8rem, 2.4vw, 2.2rem);
+}
+
+.masthead a { text-decoration: none; }
+.masthead a:hover { text-decoration: underline; }
+.masthead nav, .footer-inner nav { font-size: 0.88rem; font-weight: 600; }
+
+.site-footer { padding-block: 1rem; background: var(--night-deep); color: var(--night-muted); font-size: 0.85rem; }
+.site-footer strong { color: white; }
+
+
+.masthead nav [aria-current="page"] {
+  text-decoration: underline;
+  text-decoration-color: var(--mint);
+  text-decoration-thickness: 2px;
+}
+.masthead .map-link { color: var(--mint); }
+
+@media (max-width: 920px) {
+  .wrap { width: calc(100% - 48px); }
+}
+
+@media (max-width: 710px) {
+  :root { --masthead-height: 7.6rem; }
+  .wrap { width: calc(100% - 32px); }
+  .masthead-inner, .footer-inner {
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
+    padding-block: 0.8rem;
+  }
+}
